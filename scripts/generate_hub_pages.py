@@ -200,7 +200,7 @@ def html_head(title: str, desc: str, path: str, schema_json: str = "") -> str:
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="hub-nav-links" onclick="toggleHubNav(this)">Menu</button>
   <div class="links" id="hub-nav-links">
     <a href="/2026/top-sleepers/">Sleepers</a>
-    <a href="/2026/top-busts/">Busts</a>
+    <a href="/2026/top-busts/">Avoid</a>
     <a href="/2026/who-should-i-draft/">Who to Draft</a>
     <a href="/2026/adp-vs-model/">ADP Study</a>
     <a href="/2026/qb-rankings/">QB</a>
@@ -232,7 +232,7 @@ def html_foot(related_pairs: list[tuple[str, str]] | None = None) -> str:
     <div class="cta-block">
       <div class="section-tag">The Draft Tool</div>
       <h2>Get the Full Model in Your Draft Room</h2>
-      <p style="max-width:560px;margin:0 auto 24px;">Every projection, 80%-target range, risk tier, and sleeper/bust call, live, in a single-page draft command center. Free to browse. Unlock one complete draft for $6.99 with no subscription.</p>
+      <p style="max-width:560px;margin:0 auto 24px;">Every projection, 80% range and risk tier, plus sleeper and avoid lists, live, in a single-page draft command center. Free to browse. Unlock one complete draft for $6.99 with no subscription.</p>
       <a href="/app/" class="btn btn-primary">ENTER THE WAR ROOM →</a>
     </div>
     """
@@ -243,7 +243,8 @@ def html_foot(related_pairs: list[tuple[str, str]] | None = None) -> str:
     {cta}
   </div></main>
 <footer>
-  <div>Updated {today} · Walk-forward validated through 2025 · <a href="/">Home</a> · <a href="/2026/who-should-i-draft/">Who Should I Draft?</a> · <a href="/2026/adp-vs-model/">ADP Study</a> · <a href="/methodology/">Methodology</a> · <a href="/app/">Draft Tool</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refunds/">Refunds</a> · <a href="mailto:overadp@gmail.com">overadp@gmail.com</a></div>
+  <div>Updated {today} · Walk-forward validated through 2025 · <a href="/">Home</a> · <a href="/2026/who-should-i-draft/">Who Should I Draft?</a> · <a href="/2026/adp-vs-model/">ADP Study</a> · <a href="/methodology/">Methodology</a> · <a href="/app/">Draft Tool</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refunds/">Refunds</a> · <a href="/data-credits/">Data Credits</a> · <a href="mailto:overadp@gmail.com">overadp@gmail.com</a></div>
+  <div>ADP data courtesy of <a href="https://fantasyfootballcalculator.com" rel="noopener">FantasyFootballCalculator.com</a> · NFL data from nflverse</div>
 </footer>
 </body>
 </html>
@@ -359,7 +360,7 @@ def build_position_ranking(
       <th>Player</th>
       <th>Team</th>
       <th>Proj Pts</th>
-      <th>80% CI</th>
+      <th>80% Range</th>
       <th>ADP</th>
       <th>Risk</th>
     </tr>
@@ -373,10 +374,10 @@ def build_position_ranking(
     r2 = float(metric.get("r2", 0))
     n_players = int(metric.get("n_players", 0))
     intro = {
-        "QB": "Quarterback scoring has a wider absolute error scale than the other positions, so the model is trained and reported separately.",
-        "RB": "Running-back projections account for committee usage, prior workload, current depth context, injury history, and teammate competition.",
-        "WR": "Wide-receiver projections use prior target volume, teammate competition, current depth context, and player-level career signals.",
-        "TE": "Tight-end production is sparse and role-sensitive, so TE uses its own feature set and error profile.",
+        "QB": "Quarterback scoring has a wider absolute error scale than the other positions, so compare its error only with other quarterbacks. ADP has been the better guide at quarterback in our tests, so treat big gaps here with extra care.",
+        "RB": "Running-back projections account for committee usage, prior workload, depth charts, games played, and teammate competition.",
+        "WR": "Wide-receiver projections use prior targets, routes run, depth charts, and teammate competition.",
+        "TE": "Tight-end production is sparse and role-sensitive, so small gaps between tight ends mean little after the top few.",
     }[position]
     intro += f" Across the 2024-2025 test folds, {position} posted <strong>{mae:.2f} MAE</strong> and <strong>{r2:.2f} R²</strong> over {n_players:,} player-season predictions."
 
@@ -402,13 +403,14 @@ def build_position_ranking(
 <div class="section-tag">2026 {title_pos} Rankings</div>
 <h1>2026 Fantasy <span class="accent">{title_pos} Rankings</span></h1>
 <p class="lead">The top {limit} {position}s for 2026 half-PPR leagues, ranked by projected fantasy points. Each projection includes an 80% range built from how far past projections missed. A target range is not a guarantee for an individual player.</p>
-<div class="answer-block"><span class="answer-label">Quick answer</span><p>These rankings order 2026 {position}s by OverADP's projection (model blended with ADP), then show current ADP and uncertainty beside every player. Use the projection as an independent estimate, the range as risk context, and ADP as market price, not as three interchangeable rankings.</p></div>
+<div class="answer-block"><span class="answer-label">Quick answer</span><p>These rankings order 2026 {position}s by OverADP's projection (model blended with ADP), then show ADP and uncertainty beside every player. The projection already includes ADP, so it is not a second opinion on it. Use the range as risk context.</p></div>
 <div class="byline"><span>By OverADP Research</span><span>Updated {datetime.now(UTC).strftime('%B %d, %Y')}</span><span>Half-PPR</span></div>
 
 <div class="meta-strip">
   <span>📊 Model: <strong>v6 + ADP blend</strong></span>
   <span>🎯 Point-model tests: <strong>2024 and 2025</strong></span>
   <span>📅 Scoring: <strong>half-PPR</strong></span>
+  <span>💰 ADP: <strong>{adp_through()}</strong></span>
   <span>🔄 Updated: <strong>{datetime.now(UTC).strftime('%B %d, %Y')}</strong></span>
 </div>
 
@@ -418,12 +420,12 @@ def build_position_ranking(
 
 <div class="callout">
   <h3>How to read this table</h3>
-  <p><strong>Proj Pts</strong>: half-PPR fantasy points the point model estimates over the full 2026 season. <strong>80% CI</strong>: the range that past projections at this level hit about 80% of the time. A wide range means more uncertainty. <strong>ADP</strong>: current half-PPR average draft position. <strong>Risk</strong>: relative interval width bucketed within position.</p>
+  <p><strong>Proj Pts</strong>: half-PPR fantasy points projected over the full 2026 season (model blended with ADP). <strong>80% Range</strong>: the range that past projections at this level hit about 80% of the time. A wide range means more uncertainty. <strong>ADP</strong>: half-PPR average draft position, {adp_through()}. <strong>Risk</strong>: relative interval width bucketed within position.</p>
 </div>
 
 <h2>How the results were measured</h2>
-<p>The point model was trained only on earlier seasons and evaluated on the next season. The published metrics aggregate every eligible player row from the 2024 and 2025 test folds. Projections blend the model 50/50 with ADP-implied points, the combination that tested best on 2019 to 2025, and are shown next to current ADP.</p>
-<p>The biggest gaps between model and ADP are surfaced on our <a class="inline" href="/2026/top-sleepers/">Top Sleepers</a> and <a class="inline" href="/2026/top-busts/">Top Busts</a> pages. The <a class="inline" href="/app/">full War Room</a> shows every player with filtering, VBD, scarcity, and draft-tracking.</p>
+<p>The point model was trained only on earlier seasons and evaluated on the next season. The published metrics aggregate every eligible player row from the 2024 and 2025 test folds. Projections blend the model 50/50 with ADP-implied points, the combination that tested best on 2019 to 2025, and are shown next to ADP.</p>
+<p>The biggest gaps between model and ADP are listed on our <a class="inline" href="/2026/top-sleepers/">Top Sleepers</a> and <a class="inline" href="/2026/top-busts/">Players to Avoid</a> pages. The <a class="inline" href="/app/">full War Room</a> shows every player with filtering, VBD, scarcity, and draft-tracking.</p>
 """
 
     related = [
@@ -432,7 +434,7 @@ def build_position_ranking(
         ("/2026/wr-rankings/", "WR Rankings") if position != "WR" else None,
         ("/2026/te-rankings/", "TE Rankings") if position != "TE" else None,
         ("/2026/top-sleepers/", "Top Sleepers"),
-        ("/2026/top-busts/", "Top Busts"),
+        ("/2026/top-busts/", "Players to Avoid"),
         ("/2026/who-should-i-draft/", "Who Should I Draft?"),
         ("/2026/adp-vs-model/", "ADP vs Model Study"),
         ("/methodology/", "Methodology"),
@@ -442,15 +444,43 @@ def build_position_ranking(
     return html_head(title_full, desc, f"/2026/{slug}/", schema) + body + html_foot(related)
 
 
+def adp_through() -> str:
+    """Label the ADP snapshot so pages never imply it is fresher than it is."""
+    market = json.load(open(DATA / "metadata.json")).get("market", {})
+    end = datetime.strptime(market["period_end"], "%Y-%m-%d")
+    return f"through {end.strftime('%B')} {end.day}, {end.year}"
+
+
+# Same rule as avoidInfo() in site/app/index.html.
+AVOID_GAP = -0.25
+AVOID_MAX_ADP = 120
+AVOID_MIN_GAMES_MISSED = 4
+
+
+def avoid_info(p: dict) -> dict | None:
+    adp = float(p.get("adp") or 0)
+    model, implied = p.get("model_points"), p.get("adp_implied_points")
+    if not 0 < adp <= AVOID_MAX_ADP or model is None or not implied or implied <= 0:
+        return None
+    gap = model / implied - 1
+    if gap > AVOID_GAP:
+        return None
+    pct, missed = round(abs(gap) * 100), round(p.get("games_missed_lag1") or 0)
+    reason = f"Model is {pct}% below his draft price"
+    if missed >= AVOID_MIN_GAMES_MISSED:
+        reason += f"; missed {missed} games last year"
+    return {"pct": pct, "reason": reason}
+
+
 def gap_text(reason: str) -> str:
     """Describe a rank gap neutrally instead of asserting a player is under/overvalued."""
     import re
-    reason = re.sub(r"\(undervalued by (\d+) spots\)", r"(model ranks him \1 spots higher)", reason)
+    reason = re.sub(r"\(undervalued by (\d+) spots\)", r"(our board ranks him \1 spots higher)", reason)
     return re.sub(r"\(overvalued by (\d+) spots\)", r"(model ranks him \1 spots lower)", reason)
 
 
-def build_sleepers_or_busts(sleepers_busts: list, kind: str) -> str:
-    assert kind in ("SLEEPER", "BUST")
+def build_sleepers_or_busts(sleepers_busts: list, kind: str, players: list | None = None) -> str:
+    assert kind in ("SLEEPER", "AVOID")
     filtered = [x for x in sleepers_busts if x.get("label") == kind]
     filtered.sort(key=lambda x: abs(x.get("adp_gap", 0) or 0), reverse=True)
     top = filtered[:15]
@@ -461,13 +491,25 @@ def build_sleepers_or_busts(sleepers_busts: list, kind: str) -> str:
     color = "green" if is_sleeper else "red"
 
     cards = []
+    flagged = [] if is_sleeper else [(p, avoid_info(p)) for p in players or [] if avoid_info(p)]
+    for p, avoid in sorted(flagged, key=lambda x: float(x[0]["adp"])):
+        cards.append(f"""
+<div class="card">
+  <h4>{p['player_name']}</h4>
+  <div class="sub">{p['position']} · {p.get('team') or 'FA'} · <span class="verdict {verdict_cls}">{arrow} AVOID</span></div>
+  <div class="stat">ADP: <strong>{float(p['adp']):.1f}</strong></div>
+  <div class="stat">Points his ADP implies: <strong>{p['adp_implied_points']:.0f}</strong></div>
+  <div class="stat">Model alone: <strong>{p['model_points']:.0f}</strong></div>
+  <div class="stat" style="color:var(--{color});">Gap: <strong style="color:var(--{color});">−{avoid['pct']}%</strong></div>
+  <div class="reason">{avoid['reason']}</div>
+</div>""")
     for p in top:
         gap = p.get("adp_gap", 0) or 0
         gap_display = f"+{int(abs(gap))} spots" if gap > 0 else f"−{int(abs(gap))} spots"
         pos = p.get("position", "")
         # Use positional rank if available (new format), fall back to overall rank
         if p.get("model_pos_rank"):
-            rank_line = f"Model rank: <strong>{pos}{int(p['model_pos_rank'])}</strong>"
+            rank_line = f"Board rank: <strong>{pos}{int(p['model_pos_rank'])}</strong>"
             adp_line  = f"ADP rank: <strong>{pos}{int(p['adp_pos_rank'])}</strong>"
         else:
             rank_line = f"Model rank: <strong>#{int(p.get('model_rank', 0))}</strong>"
@@ -478,24 +520,24 @@ def build_sleepers_or_busts(sleepers_busts: list, kind: str) -> str:
   <div class="sub">{pos} · {p.get('team','FA')} · <span class="verdict {verdict_cls}">{arrow} {kind}</span></div>
   <div class="stat">{rank_line}</div>
   <div class="stat">{adp_line}</div>
-  <div class="stat">Projected pts: <strong>{p.get('projected_points', 0):.1f}</strong></div>
+  <div class="stat">Projected points: <strong>{p.get('projected_points', 0):.1f}</strong></div>
   <div class="stat" style="color:var(--{color});">Gap vs ADP: <strong style="color:var(--{color});">{gap_display}</strong></div>
   <div class="reason">{gap_text(p.get('reason', ''))}</div>
 </div>""")
 
     if is_sleeper:
         title_full = "2026 Fantasy Football Sleepers: Model vs ADP Price Gaps | OverADP"
-        desc = "Top 2026 fantasy football sleeper candidates: players whose current model rank is meaningfully higher than current half-PPR ADP. Updated from the live projection board."
-        intro_lead = "The 2026 players our model ranks <strong>above current ADP</strong>. These are model-vs-market disagreements to investigate, not promises that a player will outperform."
+        desc = "2026 fantasy football sleepers: players our projections rank well above their half-PPR ADP, with the size of each gap and what it does and does not mean."
+        intro_lead = "The 2026 players our projections rank <strong>above their ADP</strong>. These are disagreements with the market to investigate, not promises that a player will outperform."
         proof_hed = "What this signal means"
-        proof_body = """A sleeper label measures a current rank gap: the point model values the player more highly than the draft market does. It can surface changing roles, prior production, depth-chart movement, or a cheap price. It does not estimate a hit probability, and the model can be wrong. Use the projection range, roster fit, and current news alongside the label."""
+        proof_body = """A sleeper label measures a rank gap: our projection (the model blended with ADP) puts the player higher at his position than the draft market does. It can surface changing roles, prior production, depth-chart movement, or a cheap price. It does not estimate a hit probability, and the model can be wrong. Use the projection range, roster fit, and current news alongside the label."""
         slug = "top-sleepers"
     else:
-        title_full = "2026 Fantasy Football Busts: Model vs ADP Price Gaps | OverADP"
-        desc = "Top 2026 fantasy football bust candidates: players whose current model rank is meaningfully lower than current half-PPR ADP. Updated from the live projection board."
-        intro_lead = "The 2026 players our model ranks <strong>below current ADP</strong>. These are prices to question, not declarations that a player will fail."
-        proof_hed = "What this signal means"
-        proof_body = """A bust label measures a current rank gap: the market price is richer than the model's production rank. That can reflect role competition, prior volume, age, depth context, or simply an aggressive draft price. It is not an injury forecast or a certainty. Use the projection range and current team news before making a pick."""
+        title_full = "2026 Fantasy Football Busts: Players to Avoid at Their ADP | OverADP"
+        desc = "2026 fantasy football bust risks: players drafted in the first 120 picks whom our model rates at least 25% below their draft price, with the reason for each."
+        intro_lead = "The 2026 players our model rates <strong>at least 25% below their draft price</strong>. Let someone else take them there. Most still will not bust."
+        proof_hed = "What AVOID means"
+        proof_body = """AVOID is about price, not talent. We convert each player's ADP into the points that draft spot usually returns, then compare it with our model's own projection before any blending. In drafts from 2019 to 2026, about one in three players flagged this way busted (scored less than 60% of what their ADP implied), versus about one in six of the players drafted around them. So about two in three did not bust. The list catches only about one in five busts, because most come from injuries nobody can predict. We set the 25% cutoff using those same seasons, so 2027 will be its first real test."""
         slug = "top-busts"
 
     schema = f"""<script type="application/ld+json">
@@ -513,35 +555,36 @@ def build_sleepers_or_busts(sleepers_busts: list, kind: str) -> str:
 </script>"""
 
     body = f"""
-<div class="crumbs"><a href="/">Home</a> / 2026 / {'Top Sleepers' if is_sleeper else 'Top Busts'}</div>
-<div class="section-tag">{arrow} 2026 {'Sleepers' if is_sleeper else 'Busts'}</div>
-<h1>2026 Fantasy <span class="accent">{'Sleepers' if is_sleeper else 'Busts'}</span>: Model vs ADP</h1>
+<div class="crumbs"><a href="/">Home</a> / 2026 / {'Top Sleepers' if is_sleeper else 'Players to Avoid'}</div>
+<div class="section-tag">{arrow} 2026 {'Sleepers' if is_sleeper else 'Avoid List'}</div>
+<h1>2026 Fantasy <span class="accent">{'Sleepers' if is_sleeper else 'Busts'}</span>: {'Our Board vs ADP' if is_sleeper else 'Players to Avoid at Their ADP'}</h1>
 <p class="lead">{intro_lead}</p>
-<div class="answer-block"><span class="answer-label">Quick answer</span><p>{'A 2026 sleeper is a player the current OverADP model ranks materially above the draft market. The gap can reveal an inexpensive path to production, but it is a research signal, not a hit guarantee. Check the player range, current news, roster fit, and the cost of waiting.' if is_sleeper else 'A 2026 bust candidate is a player whose current ADP is materially earlier than the OverADP model rank. That means the market price looks aggressive relative to the projection; it does not mean the player is certain to fail or should never be drafted.'}</p></div>
+<div class="answer-block"><span class="answer-label">Quick answer</span><p>{'A 2026 sleeper is a player our projections rank well above the draft market. The gap can reveal an inexpensive path to production, but it is a research signal, not a hit guarantee. Check the range, the latest news and your roster fit. Target Intel does not move sleepers up, because letting the model reorder ADP did not reliably help in our draft tests.' if is_sleeper else 'These players go in the first 120 picks, but our model alone projects them at least 25% below the points their ADP implies. The War Room marks them AVOID, and Target Intel skips them at that price and says why.'}</p></div>
 <div class="byline"><span>By OverADP Research</span><span>Updated {datetime.now(UTC).strftime('%B %d, %Y')}</span><span>Half-PPR</span></div>
 
 <div class="meta-strip">
   <span>📊 Source: <strong>walk-forward ML projections</strong></span>
   <span>📅 Scoring: <strong>half-PPR</strong></span>
-  <span>🎯 Signal: <strong>current model rank vs current ADP</strong></span>
+  <span>💰 ADP: <strong>{adp_through()}</strong></span>
+  <span>🎯 Signal: <strong>{'board rank vs ADP rank' if is_sleeper else 'model points 25%+ below ADP value'}</strong></span>
   <span>🔄 Updated: <strong>{datetime.now(UTC).strftime('%B %d, %Y')}</strong></span>
 </div>
 
-<h2>The Top 15</h2>
+<h2>{'The Top 15' if is_sleeper else 'The 2026 Avoid List'}</h2>
 <div class="card-grid">{''.join(cards)}</div>
 
 <h2>{proof_hed}</h2>
 <p>{proof_body}</p>
-<p>Methodology is public: season-by-season tests, 80% ranges, and current depth-chart context. Read the full <a class="inline" href="/methodology/">model methodology</a> or open the <a class="inline" href="/app/">free draft board</a>.</p>
+<p>Our methodology is public, including the tests that went against us. Read the full <a class="inline" href="/methodology/">model methodology</a> or open the <a class="inline" href="/app/">free draft board</a>.</p>
 
 <div class="callout">
-  <h3>How "sleeper" and "bust" are defined here</h3>
-  <p>A <strong>sleeper</strong> is a player whose model rank is meaningfully higher than ADP rank: they're being drafted later than we think they should be. A <strong>bust</strong> is the opposite: drafted earlier than the model thinks is justified. We rank by the absolute size of the gap. Players with no ADP (undrafted) are excluded.</p>
+  <h3>How "sleeper" and "avoid" are defined here</h3>
+  <p>A <strong>sleeper</strong> ranks at least 6 spots higher at his position on our board than in ADP. An <strong>avoid</strong> goes in the first 120 picks while the model alone projects him at least 25% below the points his ADP implies. After pick 120 the avoid signal did not help in our tests, so we do not use it. Players with no ADP are excluded.</p>
 </div>
 """
 
     related = [
-        ("/2026/top-sleepers/", "Top Sleepers") if not is_sleeper else ("/2026/top-busts/", "Top Busts"),
+        ("/2026/top-sleepers/", "Top Sleepers") if not is_sleeper else ("/2026/top-busts/", "Players to Avoid"),
         ("/2026/qb-rankings/", "QB Rankings"),
         ("/2026/rb-rankings/", "RB Rankings"),
         ("/2026/wr-rankings/", "WR Rankings"),
@@ -582,6 +625,7 @@ def build_who_should_i_draft(players: list) -> str:
             "vbd": round(float(p.get("vbd") or 0), 1),
             "risk": (p.get("risk") or "medium").lower(),
             "bye": p.get("bye") or "-",
+            "avoid": (avoid_info(p) or {}).get("reason", ""),
         }
         for p in eligible
     ]
@@ -607,9 +651,9 @@ def build_who_should_i_draft(players: list) -> str:
         winner = left if comparison_score(left) >= comparison_score(right) else right
         popular_cards.append(
             f'<article class="card"><h4>{left_name} vs {right_name}</h4>'
-            f'<div class="sub">CURRENT 2026 MODEL LEAN</div>'
-            f'<p class="reason"><strong>{winner["player_name"]}</strong> has the stronger roster-neutral value signal today. '
-            'Your live roster and the chance each player returns can change the pick.</p></article>'
+            f'<div class="sub">2026 PRESEASON LEAN</div>'
+            f'<p class="reason"><strong>{winner["player_name"]}</strong> has the stronger roster-neutral value on our preseason board. '
+            'Your roster can change the pick.</p></article>'
         )
 
     title = "Who Should I Draft in 2026? Fantasy Player Comparison | OverADP"
@@ -620,9 +664,9 @@ def build_who_should_i_draft(players: list) -> str:
 [
   {{"@context":"https://schema.org","@type":"WebApplication","name":"OverADP Who Should I Draft?","url":"https://overadp.com/2026/who-should-i-draft/","applicationCategory":"SportsApplication","operatingSystem":"Web","description":"{desc}","dateModified":"{today}","offers":{{"@type":"Offer","price":"0","priceCurrency":"USD"}}}},
   {{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-    {{"@type":"Question","name":"Who should I draft in fantasy football?","acceptedAnswer":{{"@type":"Answer","text":"Compare players by value above replacement, projection, draft cost, uncertainty and roster fit. OverADP uses ADP as market price, then adds model projections and live roster context to identify who helps now and who may be safe to wait on."}}}},
-    {{"@type":"Question","name":"Should I draft the highest projected player?","acceptedAnswer":{{"@type":"Answer","text":"Not automatically. Raw projected points are not directly comparable across positions. Value above replacement, roster needs, positional scarcity, ADP cost and next-turn availability can make a lower raw projection the better pick."}}}},
-    {{"@type":"Question","name":"Is ADP the same as a fantasy football ranking?","acceptedAnswer":{{"@type":"Answer","text":"No. ADP describes where players are being selected by the market. A projection estimates production. OverADP treats ADP as price and combines it with model value and roster context rather than treating it as the answer."}}}}
+    {{"@type":"Question","name":"Who should I draft in fantasy football?","acceptedAnswer":{{"@type":"Answer","text":"Compare players by value above replacement, projection, draft cost, uncertainty and roster fit. In our draft tests, following ADP, filling roster needs and skipping clearly overpriced players was the steadiest approach."}}}},
+    {{"@type":"Question","name":"Should I draft the highest projected player?","acceptedAnswer":{{"@type":"Answer","text":"Not automatically. Raw projected points are not directly comparable across positions. Value above replacement, roster needs and ADP cost can make a lower raw projection the better pick."}}}},
+    {{"@type":"Question","name":"Is ADP the same as a fantasy football ranking?","acceptedAnswer":{{"@type":"Answer","text":"No. ADP describes where players are being selected by the market. A projection estimates production. ADP is still a strong guide: OverADP follows it and uses the model mainly to flag players who cost too much."}}}}
   ]}}
 ]
 </script>"""
@@ -631,9 +675,9 @@ def build_who_should_i_draft(players: list) -> str:
 <div class="crumbs"><a href="/">Home</a> / 2026 / Who Should I Draft?</div>
 <div class="section-tag">Free 2026 Player Comparison</div>
 <h1>Who Should I <span class="accent">Draft?</span></h1>
-<p class="lead">Compare any two current 2026 players by projection, value above replacement, ADP, uncertainty and risk. Then bring the decision into the War Room for the roster-aware answer.</p>
-<div class="answer-block"><span class="answer-label">The short answer</span><p>Draft the player who gives your roster the most value at the current pick, not simply the first name on ADP or the highest raw projection. Start with value above replacement, check the uncertainty range and market cost, then account for roster needs and whether the alternative is likely to survive until your next turn.</p></div>
-<div class="byline"><span>By OverADP Research</span><span>Updated {display_date}</span><span>Current half-PPR board</span></div>
+<p class="lead">Compare any two 2026 players by projection, value above replacement, ADP, uncertainty and risk. Then bring the decision into the War Room for the roster-aware answer.</p>
+<div class="answer-block"><span class="answer-label">The short answer</span><p>Start with ADP: it is hard to beat. Between two players going around the same spot, take the one who fills a roster need and has more value above replacement, and pass on anyone marked AVOID at that price.</p></div>
+<div class="byline"><span>By OverADP Research</span><span>Updated {display_date}</span><span>Half-PPR</span><span>ADP {adp_through()}</span></div>
 
 <section class="compare-tool" aria-labelledby="compare-heading">
   <h2 id="compare-heading" style="margin-top:0;">Compare two players</h2>
@@ -656,16 +700,16 @@ def build_who_should_i_draft(players: list) -> str:
 <h2>What matters when choosing between two players?</h2>
 <div class="card-grid">
   <article class="card"><h4>Value above replacement</h4><div class="sub">COMPARE ACROSS POSITIONS</div><p class="reason">VBD estimates how many points a player adds over a usable option at the same position. It is more useful than raw points when comparing an RB to a WR or TE.</p></article>
-  <article class="card"><h4>ADP as price</h4><div class="sub">DON'T CONFUSE COST WITH VALUE</div><p class="reason">An early ADP means the room usually pays more. It does not prove the player will score more or fit your roster better.</p></article>
+  <article class="card"><h4>ADP as price</h4><div class="sub">A STRONG STARTING POINT</div><p class="reason">ADP sums up what thousands of drafters know, including news our model cannot see. It does not know your roster, and it sometimes overpays.</p></article>
   <article class="card"><h4>Range and risk</h4><div class="sub">AVOID FAKE CERTAINTY</div><p class="reason">Two players can have similar point estimates but very different outcome ranges. The wider range deserves more caution when your roster already carries volatility.</p></article>
-  <article class="card"><h4>Next-turn availability</h4><div class="sub">WHO CAN WAIT?</div><p class="reason">The best value can still be the wrong current pick if the player is likely to return and the alternative is about to disappear.</p></article>
+  <article class="card"><h4>Avoid warnings</h4><div class="sub">WHO COSTS TOO MUCH?</div><p class="reason">If our model alone is at least 25% below the points a player's ADP implies, we mark him AVOID at that price.</p></article>
 </div>
 
 <h2>Frequently asked questions</h2>
 <div class="faq-list">
-  <details><summary>Who should I draft in fantasy football?</summary><p>Use value above replacement to compare positions, then consider projection, uncertainty, roster construction and draft cost. A live recommendation should also estimate whether each player can survive until your next selection.</p></details>
+  <details><summary>Who should I draft in fantasy football?</summary><p>Follow ADP, fill the starting spots you still need, and skip players who cost far more than their projection supports. Use value above replacement to choose between positions.</p></details>
   <details><summary>Should I draft the highest projected player?</summary><p>Not automatically. Quarterbacks often score more raw points than other positions, but that does not make every quarterback the best early pick. Compare each player with the replacement level at his position and with what your roster still needs.</p></details>
-  <details><summary>Is ADP the same as a ranking?</summary><p>No. ADP measures market behavior. A model ranking estimates value. OverADP uses both: ADP describes the price and urgency, while the model and roster state help decide whether that price is worth paying.</p></details>
+  <details><summary>Is ADP the same as a ranking?</summary><p>Not exactly. ADP shows where players are drafted; a projection estimates points. But ADP is a strong ranking in its own right, so OverADP follows it and uses the model mainly to flag players who cost too much.</p></details>
 </div>
 
 <script>
@@ -673,7 +717,7 @@ const comparisonPlayers={player_json};
 const riskPenalty={{low:0,medium:7,high:14}};
 function valueScore(p){{return p.vbd+(p.projection*.08)+(Math.max(0,80-p.adp)*.12)-(riskPenalty[p.risk]??7);}}
 function metric(label,value){{return `<div class="metric-row"><span>${{label}}</span><strong>${{value}}</strong></div>`;}}
-function panel(p,winner){{return `<article class="player-panel ${{winner?'winner':''}}"><h3>${{p.name}}</h3><div class="player-meta">${{p.position}} · ${{p.team}} · BYE ${{p.bye}}</div>${{metric('Projection',p.projection+' pts')}}${{metric('80% target range',p.low+'–'+p.high)}}${{metric('Value above replacement',p.vbd)}}${{metric('Current ADP',p.adp)}}${{metric('Range risk',p.risk.toUpperCase())}}</article>`;}}
+function panel(p,winner){{return `<article class="player-panel ${{winner?'winner':''}}"><h3>${{p.name}}</h3><div class="player-meta">${{p.position}} · ${{p.team}} · BYE ${{p.bye}}</div>${{metric('Projection',p.projection+' pts')}}${{metric('80% range',p.low+'–'+p.high)}}${{metric('Value above replacement',p.vbd)}}${{metric('ADP',p.adp)}}${{metric('Range risk',p.risk.toUpperCase())}}${{p.avoid?`<p class="reason" style="color:var(--red);"><strong>AVOID at this price.</strong> ${{p.avoid}}.</p>`:''}}</article>`;}}
 function renderComparison(){{
   const one=comparisonPlayers[Number(document.getElementById('player-one').value)];
   const two=comparisonPlayers[Number(document.getElementById('player-two').value)];
@@ -684,7 +728,7 @@ function renderComparison(){{
   const reason=winner.vbd===Math.max(one.vbd,two.vbd)?'stronger position-adjusted value':'better balance of value, projection, cost and range risk';
   const result=document.getElementById('compare-result');
   result.className='compare-result active';
-  result.innerHTML=`<div class="verdict-line">${{close?'Slight model lean:':'Roster-neutral lean:'}} <span>${{winner.name}}</span></div><p>${{winner.name}} has the ${{reason}} on the current board. This can change with your roster and live draft state.</p><div class="comparison-grid">${{panel(one,winner===one)}}${{panel(two,winner===two)}}</div><p class="fine-print">This quick comparison is a decision aid, not a guarantee or a substitute for current injury and depth-chart news.</p>`;
+  result.innerHTML=`<div class="verdict-line">${{close?'Slight lean:':'Roster-neutral lean:'}} <span>${{winner.name}}</span></div><p>${{winner.name}} has the ${{reason}} on our preseason board. Your roster can change this.${{winner.avoid?' But he is marked AVOID: if you can get similar value from someone else, pass at this price.':''}}</p><div class="comparison-grid">${{panel(one,winner===one)}}${{panel(two,winner===two)}}</div><p class="fine-print">This quick comparison is a decision aid, not a guarantee or a substitute for current injury and depth-chart news.</p>`;
 }}
 document.getElementById('player-one').value=String({index_by_name.get('Jahmyr Gibbs', 0)});
 document.getElementById('player-two').value=String({index_by_name.get('Bijan Robinson', 1)});
@@ -696,24 +740,24 @@ renderComparison();
     related = [
         ("/2026/adp-vs-model/", "ADP vs Model Study"),
         ("/2026/top-sleepers/", "Top Sleepers"),
-        ("/2026/top-busts/", "Top Busts"),
+        ("/2026/top-busts/", "Players to Avoid"),
         ("/methodology/", "Methodology"),
     ]
     return html_head(title, desc, "/2026/who-should-i-draft/", schema) + body + html_foot(related)
 
 
 def build_adp_vs_model() -> str:
-    title = "ADP vs Model: Our Draft Tests, Including the Re-run | OverADP"
-    desc = "What OverADP's tests found: the new model now powering the board, a September re-run where the previous model did not beat ADP, and the original August study. Methods and limits."
+    title = "ADP vs Model: Our Draft Tests, Wins and Losses | OverADP"
+    desc = "Every draft test OverADP has run against ADP: the December 2026 rebuild of Target Intel, the versions that lost to ADP, and the original August study. Methods and limits."
     today = datetime.now(UTC).strftime("%Y-%m-%d")
     display_date = datetime.now(UTC).strftime("%B %d, %Y")
     schema = f"""<script type="application/ld+json">
 [
-  {{"@context":"https://schema.org","@type":"Article","headline":"ADP vs Model: Our Draft Tests, Including the Re-run","description":"{desc}","author":{{"@type":"Organization","name":"OverADP Research"}},"publisher":{{"@type":"Organization","name":"OverADP","url":"https://overadp.com"}},"datePublished":"2026-08-17","dateModified":"{today}","mainEntityOfPage":"https://overadp.com/2026/adp-vs-model/"}},
+  {{"@context":"https://schema.org","@type":"Article","headline":"ADP vs Model: Our Draft Tests, Wins and Losses","description":"{desc}","author":{{"@type":"Organization","name":"OverADP Research"}},"publisher":{{"@type":"Organization","name":"OverADP","url":"https://overadp.com"}},"datePublished":"2026-08-17","dateModified":"{today}","mainEntityOfPage":"https://overadp.com/2026/adp-vs-model/"}},
   {{"@context":"https://schema.org","@type":"Dataset","name":"OverADP August 2026 paired fantasy draft simulation summary (2023-2024)","description":"Summary outcomes from the original August 2026 study: 1,000 paired 12-team half-PPR draft simulations comparing Target Intel with ADP-first drafting under a frozen Week-1 lineup. A September 2026 re-run did not reproduce this result.","creator":{{"@type":"Organization","name":"OverADP"}},"temporalCoverage":"2023/2024","distribution":{{"@type":"DataDownload","encodingFormat":"text/csv","contentUrl":"https://overadp.com/2026/adp-vs-model/simulation-summary.csv"}}}},
   {{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-    {{"@type":"Question","name":"Does OverADP beat ADP?","acceptedAnswer":{{"@type":"Answer","text":"Not proven. The previous model did not beat ADP in a September 2026 re-run. The board now blends a new model with ADP; in tests on 2019 to 2025 that blend had lower error than ADP alone in 19 of 21 season-format checks and ranked players better in 14 of 21. It has not yet been tested through a live season."}}}},
-    {{"@type":"Question","name":"What model powers the board now?","acceptedAnswer":{{"@type":"Answer","text":"Since September 2026 the board uses a new public-data projection model blended 50/50 with ADP-implied points. On its own the model roughly matches ADP; the blend tested better than either."}}}},
+    {{"@type":"Question","name":"Does OverADP beat ADP?","acceptedAnswer":{{"@type":"Answer","text":"Not proven yet. In simulated drafts from 2019 to 2026, the rebuilt Target Intel finished top three 38% of the time versus 34% for plain ADP, and outscored it in all eight seasons. But its avoid rule was set using those same seasons, so 2027 is its first real test. The version before it did not beat ADP."}}}},
+    {{"@type":"Question","name":"What model powers the board now?","acceptedAnswer":{{"@type":"Answer","text":"Since September 2026 the board uses a new public-data projection model blended 50/50 with ADP-implied points. On its own the model roughly matches ADP; the blend had lower error than either. Since December 2026 the pick list, Target Intel, follows ADP and uses the model to skip overpriced players."}}}},
     {{"@type":"Question","name":"Does OverADP guarantee a top-three fantasy finish?","acceptedAnswer":{{"@type":"Answer","text":"No. These are retrospective simulations, not promises. Real leagues include injuries, waivers, trades, lineup choices and opponents that simulations only approximate."}}}}
   ]}}
 ]
@@ -722,12 +766,44 @@ def build_adp_vs_model() -> str:
 <div class="crumbs"><a href="/">Home</a> / 2026 Research / ADP vs Model</div>
 <div class="section-tag">Original OverADP Research</div>
 <h1>ADP vs Model: <span class="accent">What Held Up</span> and What Didn't</h1>
-<p class="lead">We test whether OverADP helps build better fantasy rosters than drafting from ADP. Here is every result we have, including the one that did not reproduce.</p>
-<div class="answer-block"><span class="answer-label">Answer</span><p><strong>The board now blends a new model with ADP, the combination that tested best.</strong> The previous model did not beat ADP in a September 2026 re-run. The new model roughly matches ADP on its own; blended 50/50 with ADP it had lower error than ADP alone in 19 of 21 season-format tests. That is historical testing, not a guarantee, and it has not yet been tested through a live season.</p></div>
+<p class="lead">We test whether OverADP helps build better fantasy rosters than drafting from ADP. Here is every result we have, including the ones we lost.</p>
+<div class="answer-block"><span class="answer-label">Answer</span><p><strong>ADP is hard to beat, so we now follow it and skip the players who cost too much.</strong> In simulated drafts from 2019 to 2026, that approach finished top three 38% of the time versus 34% for plain ADP, and outscored it in all eight seasons. The avoid rule was set using those same seasons, so this is promising, not proven. 2027 is its first real test.</p></div>
 <div class="byline"><span>By OverADP Research</span><span>Published August 17, 2026</span><span>Updated {display_date}</span><span>Half-PPR</span></div>
 
+<h2 id="december-2026">December 2026: the new Target Intel</h2>
+<p>We ran the app's own pick code through simulated 12-team half-PPR drafts, 300 per season for each strategy, and scored every team on real weekly results. The Target Intel that was live until December did not beat plain ADP, so we replaced it. The new one follows ADP, fills your roster and skips <a class="inline" href="/2026/top-busts/">players to avoid</a>.</p>
+<table class="research-table">
+  <thead><tr><th>Top-three finishes (25% is average)</th><th>Plain ADP</th><th>Old Target Intel</th><th>New Target Intel</th></tr></thead>
+  <tbody>
+    <tr><td>2019</td><td>29%</td><td>17%</td><td><strong>32%</strong></td></tr>
+    <tr><td>2020</td><td>29%</td><td>17%</td><td><strong>37%</strong></td></tr>
+    <tr><td>2021</td><td>40%</td><td>38%</td><td><strong>42%</strong></td></tr>
+    <tr><td>2022</td><td>40%</td><td>51%</td><td><strong>44%</strong></td></tr>
+    <tr><td>2023</td><td>39%</td><td>33%</td><td><strong>44%</strong></td></tr>
+    <tr><td>2024</td><td>36%</td><td>15%</td><td><strong>40%</strong></td></tr>
+    <tr><td>2025</td><td>27%</td><td>35%</td><td><strong>33%</strong></td></tr>
+    <tr><td>2026</td><td>33%</td><td>15%</td><td><strong>33%</strong></td></tr>
+    <tr><td><strong>All seasons</strong></td><td><strong>34%</strong></td><td><strong>28%</strong></td><td><strong>38%</strong></td></tr>
+  </tbody>
+</table>
+<p>The new version also outscored plain ADP in all eight seasons, but the gain is small, about one point per week, and 2026 was nearly a tie. <a class="inline" href="/2026/adp-vs-model/target-intel-december-2026.csv">Download the summary CSV</a>.</p>
+<p class="fine-print">Limits: we chose the avoid cutoff after looking at these same seasons, so expect a smaller real edge. 2026 runs through Week 15. Opponents are simulated, and kickers, defenses, trades and preseason injury news are left out. Each season's model was trained only on earlier seasons.</p>
+
+<h2 id="season-2026">How the 2026 board did</h2>
+<p>These projections were made without any 2026 results. Through Week 15, on the 192 players with ADP, the board had the lowest average miss but only tied ADP at ranking players.</p>
+<table class="research-table">
+  <thead><tr><th>2026 through Week 15</th><th>Average miss (pts)</th><th>Rank correlation</th></tr></thead>
+  <tbody>
+    <tr><td>Previous model</td><td>46.9</td><td>0.42</td></tr>
+    <tr><td>ADP</td><td>45.4</td><td>0.45</td></tr>
+    <tr><td>New model alone</td><td>44.6</td><td>0.41</td></tr>
+    <tr><td><strong>The live board (50/50 blend)</strong></td><td><strong>43.9</strong></td><td><strong>0.45</strong></td></tr>
+  </tbody>
+</table>
+<p class="fine-print">Projections are scaled to the 14 games played. The board's lead over ADP is within the range of luck for one season. Our model used rosters up to Week 1, while the ADP is from August 29, which slightly favors the model.</p>
+
 <h2 id="september-rerun">September 2026 re-run: the previous model did not beat ADP</h2>
-<p>Our lab re-ran the draft test with a rebuilt copy of the production model and the live Target Intel policy: 144 paired drafts across the 2023, 2024 and 2025 seasons and several league sizes and flex settings, using true preseason ADP.</p>
+<p>Our lab re-ran the draft test with a rebuilt copy of the production model and the Target Intel policy live at the time: 144 paired drafts across the 2023, 2024 and 2025 seasons and several league sizes and flex settings, using true preseason ADP.</p>
 <table class="research-table">
   <thead><tr><th>Draft strategy (2023–2025)</th><th>Top-three rate vs ADP-first</th><th>95% interval</th></tr></thead>
   <tbody>
@@ -737,9 +813,9 @@ def build_adp_vs_model() -> str:
   </tbody>
 </table>
 <p>We also compared the projections themselves with ADP on the same players. On true 2023–2025 ADP, the previous point model ranked players less accurately than ADP (rank correlation 0.29 vs 0.40; average error 63.8 vs about 56 points). That result is why we rebuilt the model and now blend it with ADP.</p>
-<p class="fine-print">The re-run is a provisional reconstruction of the production code, not the exact model fitted on August 29, and it uses synthetic opponents. It is still the most complete test we have, so we report it.</p>
+<p class="fine-print">The re-run is a provisional reconstruction of the production code, not the exact model fitted on August 29, and it uses synthetic opponents. The December test above is larger and runs the app's own code.</p>
 
-<h2 id="model-2027">The new model, now live</h2>
+<h2 id="model-2027">September 2026: the new projection model</h2>
 <p>We built a new projection model from public NFL data, college production and route participation. Since September 2026 it powers the board, blended with ADP. Each season below was predicted using only earlier seasons.</p>
 <table class="research-table">
   <thead><tr><th>2023–2025, true-ADP players</th><th>Rank correlation</th><th>Average error (pts)</th></tr></thead>
@@ -750,7 +826,7 @@ def build_adp_vs_model() -> str:
     <tr><td><strong>New model + ADP, 50/50 (the live board)</strong></td><td><strong>0.43</strong></td><td><strong>54.3</strong></td></tr>
   </tbody>
 </table>
-<p>Across 2019–2025 and three scoring formats, the 50/50 blend had lower error than ADP in 19 of 21 season-format tests and ranked players better in 14 of 21. In a simple best-ball draft simulation (12 teams, 2019–2025), blend-guided teams finished top three 51.7% of the time versus 33.8% for ADP-order drafting, ahead in 5 of 7 seasons. With only seven seasons, that is promising, not proven. We will also run it through our full draft simulator and report the result here.</p>
+<p>Across 2019–2025 and three scoring formats, the 50/50 blend had lower error than ADP in 19 of 21 season-format tests and ranked players better in 14 of 21. An early best-ball simulation had blend-guided teams finishing top three 51.7% of the time versus 33.8% for ADP order. <strong>That did not hold up.</strong> In our larger December tests, drafting straight from the blended projections did not reliably beat ADP, which is why Target Intel now follows ADP.</p>
 
 <h2>The original August 2026 study</h2>
 <p>For the record, the original study found that across 1,000 paired 12-team simulations using true 2023 and 2024 Fantasy Football Calculator ADP, Target Intel produced a 50.6% top-three regular-season rate versus 25.7% for ADP-first drafting with Week-1 lineups frozen. The September re-run above did not reproduce this with the previous model.</p>
@@ -767,16 +843,16 @@ def build_adp_vs_model() -> str:
 
 <h2>How to use ADP and OverADP together</h2>
 <div class="card-grid">
-  <article class="card"><h4>Keep ADP on the screen</h4><div class="sub">PRICE SIGNAL</div><p class="reason">ADP is a strong signal of player value and predicts which players may reach your next turn. Our tests say to respect it.</p></article>
-  <article class="card"><h4>Treat disagreements as research</h4><div class="sub">SECOND OPINION</div><p class="reason">When the model and ADP disagree, check the range, depth chart and news before acting. A gap is a question, not an answer.</p></article>
-  <article class="card"><h4>Draft for this roster</h4><div class="sub">LIVE CONTEXT</div><p class="reason">Starter holes, flex paths and positional cliffs can change the best selection after every pick.</p></article>
+  <article class="card"><h4>Keep ADP on the screen</h4><div class="sub">PRICE SIGNAL</div><p class="reason">ADP is a strong signal of player value. Every test we have run says to respect it.</p></article>
+  <article class="card"><h4>Take big warnings seriously</h4><div class="sub">AVOID LIST</div><p class="reason">When the model is far below a player's price, pass. Smaller disagreements were closer to a coin flip.</p></article>
+  <article class="card"><h4>Draft for this roster</h4><div class="sub">LIVE CONTEXT</div><p class="reason">ADP does not know which starting spots you still need. Fill them before stacking your bench.</p></article>
 </div>
 
 <h2>Frequently asked questions</h2>
 <div class="faq-list">
-  <details><summary>Does OverADP beat ADP?</summary><p>Not proven. The previous model did not. The new board blends the model with ADP, and in historical tests that blend beat ADP alone on projection error in 19 of 21 season-format checks. It has not yet been tested through a live season.</p></details>
+  <details><summary>Does OverADP beat ADP?</summary><p>Not proven yet. In simulated drafts from 2019 to 2026, the rebuilt Target Intel finished top three 38% of the time versus 34% for plain ADP, and outscored it in all eight seasons. But its avoid rule was set using those same seasons, so 2027 is its first real test. The version before it did not beat ADP.</p></details>
   <details><summary>Why publish a result that went against you?</summary><p>Because you are trusting these numbers in your draft. A test that only reports wins is not a test.</p></details>
-  <details><summary>Is the new model live?</summary><p>Yes, since September 2026, blended with ADP. We will keep testing it and update this page either way.</p></details>
+  <details><summary>Is the new model live?</summary><p>Yes. The new projections went live in September 2026, blended with ADP. The new Target Intel followed in December 2026. We will update this page after the 2027 season either way.</p></details>
 </div>
 """
     related = [
@@ -849,7 +925,7 @@ def build_methodology(accuracy: dict) -> str:
 <div class="byline"><span>By OverADP Research</span><span>Updated {datetime.now(UTC).strftime('%B %d, %Y')}</span><span>Methods and limitations</span></div>
 
 <h2>The one-sentence version</h2>
-<p>We train one gradient-boosted model on completed NFL seasons (2014 onward), test it season by season on years it never saw, then blend each projection 50/50 with the points implied by current ADP, because that combination tested better than either the model or ADP alone.</p>
+<p>We train one gradient-boosted model on completed NFL seasons (2014 onward), test it season by season on years it never saw, then blend each projection 50/50 with the points implied by ADP, because that combination tested better than either the model or ADP alone.</p>
 
 <h2>1. Walk-forward validation (not random splits)</h2>
 <p>Fantasy football data is temporal: player stats in 2023 are <em>not</em> independent of stats in 2022. A standard random train-test split would leak future information. The model would see a player's 2024 season during training and then be "tested" on his 2025 season, but it already knows the player's career trajectory.</p>
@@ -869,10 +945,15 @@ def build_methodology(accuracy: dict) -> str:
 <p>ADP carries information public stats do not, such as camp news and injury recovery timelines. We convert each player's ADP into implied points (a log-ADP curve fitted by position on past seasons) and average it with the model. On 2019 to 2025, across three scoring formats, the blend had lower error than ADP alone in 19 of 21 season-format tests and ranked players better in 14 of 21. Players without real ADP use the model alone.</p>
 
 <h2>5. 80% ranges</h2>
-<p>Every projection is wrong; the question is <em>by how much</em>. Each range comes from how far past projections at the same position and projection level missed, measured only on earlier seasons. In 2024 and 2025 about 77% of outcomes landed inside the 80% range (lower at TE and QB), so treat the ranges as a guide, not a guarantee.</p>
+<p>Every projection is wrong; the question is <em>by how much</em>. Each range comes from how far past projections at the same position and projection level missed, measured only on earlier seasons. In 2024 and 2025 about 77% of outcomes landed inside the 80% range (lower at TE and QB). They run narrower for players who actually get drafted: through Week 15 of 2026, about 72% landed inside. Treat the ranges as a guide, not a guarantee.</p>
 
 <h2>6. What we tested and left out</h2>
 <p>Injury-report features, coaching changes, week-1 betting lines, a model that predicts yards and touchdowns separately, and a learned (rather than 50/50) ADP combination were all tested season by season. None beat the current design by more than noise, so none were added.</p>
+<p>In December 2026 we also compared eight other model types on the same data, including CatBoost, XGBoost, LightGBM, random forests and a neural network. Once blended with ADP, nearly all landed within about one point of each other, so we kept the current model.</p>
+
+<h2>7. Target Intel and AVOID</h2>
+<p>Target Intel, the live pick list, is separate from the projection model. It follows ADP, keeps your roster legal, moves back players expected to miss games, and skips anyone marked AVOID. A player is marked AVOID when he goes in the first 120 picks and the model alone, before blending, is at least 25% below the points his ADP implies.</p>
+<p>We use the model this way because it tested best. In simulated drafts, its strongest warnings helped, but letting it reorder ADP more freely did not help reliably. The results are on the <a class="inline" href="/2026/adp-vs-model/">ADP vs Model page</a>. Leagues that start two or more quarterbacks use an older ranking based on value over replacement, because ADP comes from one-quarterback leagues.</p>
 
 <h2>The {test_season_label} walk-forward results</h2>
 <p>These are the live board's numbers (model blended with ADP, half-PPR) for players with a prior NFL season or a top-150 draft pick, each season predicted using only earlier seasons. Because the player pool differs from the previous model's published table, the error values are not directly comparable to older versions of this page. On the same true-ADP players in 2023 to 2025, the previous model had a rank correlation of 0.29 and the new blend 0.43.</p>
@@ -885,19 +966,20 @@ def build_methodology(accuracy: dict) -> str:
 <p>Honest limitations:</p>
 <p><strong>It can't predict injuries.</strong> Malik Nabers finishing 2025 with 4 games played wasn't a model call. It was a bone bruise. The model does learn from games played in past seasons, but week-to-week injuries are noise.</p>
 <p><strong>It's only as good as the data.</strong> Undrafted and late-round rookies with thin college data carry more uncertainty. Players not in the model's roster snapshot keep the previous model's projection.</p>
+<p><strong>The 2026 board has known data issues.</strong> A December 2026 check found that some starting receivers were read as backups after a depth-chart format change, and that the model used Week 1 inactive lists, which you would not have on draft day. Correcting each one changed average error by less than half a point. The 2026 projections and the table above were made before those fixes; both will be corrected for 2027.</p>
 <p><strong>Fantasy football is high-variance.</strong> Even a strong aggregate model misses individual players. Stars coming back from injury are the biggest known blind spot for public stats, which is one reason the board leans on ADP too.</p>
 
 <h2>What's next</h2>
-<p>For 2027 we plan to rebuild the board from draft-day rosters and depth charts through training camp and to re-test the full draft simulator before August. This page will be updated with the results.</p>
-<p>See the current results in <a class="inline" href="/app/">the free War Room</a>, or dive into the <a class="inline" href="/2026/top-sleepers/">top sleepers</a> and <a class="inline" href="/2026/top-busts/">top busts</a>.</p>
+<p>For 2027 we plan to retrain with the 2026 season, fix the data issues above, lean on ADP more at quarterback, widen the ranges for drafted players, and refresh the board through training camp. We will lock the rules before Week 1 so the season is a fair test, and report the result either way.</p>
+<p>See the projections in <a class="inline" href="/app/">the free War Room</a>, or dive into the <a class="inline" href="/2026/top-sleepers/">top sleepers</a> and <a class="inline" href="/2026/top-busts/">players to avoid</a>.</p>
 <h2 id="draft-simulation">Draft simulations</h2>
-<p>We also test full drafts against ADP-first drafting. All results, including a re-run that did not reproduce an earlier study, are on the <a class="inline" href="/2026/adp-vs-model/">ADP vs Model page</a>.</p>
+<p>We also test full drafts against ADP-first drafting. All results, including the ones that went against us, are on the <a class="inline" href="/2026/adp-vs-model/">ADP vs Model page</a>.</p>
 <p>For a fast two-player check, use the <a class="inline" href="/2026/who-should-i-draft/">Who Should I Draft comparator</a>.</p>
 """
 
     related = [
         ("/2026/top-sleepers/", "Top Sleepers"),
-        ("/2026/top-busts/", "Top Busts"),
+        ("/2026/top-busts/", "Players to Avoid"),
         ("/2026/qb-rankings/", "QB Rankings"),
         ("/2026/rb-rankings/", "RB Rankings"),
         ("/2026/wr-rankings/", "WR Rankings"),
@@ -953,7 +1035,7 @@ def main():
     write_page("2026/wr-rankings/index.html", build_position_ranking(active, accuracy, "WR", 60, "wr-rankings", "WR"))
     write_page("2026/te-rankings/index.html", build_position_ranking(active, accuracy, "TE", 24, "te-rankings", "TE"))
     write_page("2026/top-sleepers/index.html", build_sleepers_or_busts(sleepers_busts, "SLEEPER"))
-    write_page("2026/top-busts/index.html", build_sleepers_or_busts(sleepers_busts, "BUST"))
+    write_page("2026/top-busts/index.html", build_sleepers_or_busts(sleepers_busts, "AVOID", players))
     write_page("2026/who-should-i-draft/index.html", build_who_should_i_draft(active))
     write_page("2026/adp-vs-model/index.html", build_adp_vs_model())
     write_page("2026/adp-vs-model/simulation-summary.csv", """season,strategy,simulations,average_rank,top_three_rate,frozen_lineup_points
@@ -961,6 +1043,32 @@ def main():
 2023,Target Intel,500,4.264,0.488,1222.96284
 2024,ADP first,500,6.720,0.250,1129.00068
 2024,Target Intel,500,4.038,0.524,1250.36204
+""")
+    write_page("2026/adp-vs-model/target-intel-december-2026.csv", """season,strategy,drafts,average_rank,top_three_rate,points_per_week
+2019,Plain ADP,300,6.213,0.293,87.08
+2019,New Target Intel,300,5.707,0.32,88.219
+2019,Old Target Intel,300,7.25,0.173,85.154
+2020,Plain ADP,300,5.863,0.287,89.691
+2020,New Target Intel,300,5.423,0.37,91.052
+2020,Old Target Intel,300,7.22,0.167,86.69
+2021,Plain ADP,300,5.24,0.403,89.068
+2021,New Target Intel,300,5.077,0.423,89.774
+2021,Old Target Intel,300,4.813,0.383,89.467
+2022,Plain ADP,300,5.003,0.397,88.068
+2022,New Target Intel,300,4.767,0.443,88.578
+2022,Old Target Intel,300,4.29,0.513,89.088
+2023,Plain ADP,300,5.36,0.387,86.538
+2023,New Target Intel,300,4.967,0.437,87.592
+2023,Old Target Intel,300,5.353,0.327,86.712
+2024,Plain ADP,300,5.603,0.363,88.769
+2024,New Target Intel,300,5.527,0.4,89.211
+2024,Old Target Intel,300,6.727,0.147,86.467
+2025,Plain ADP,300,6.08,0.27,85.732
+2025,New Target Intel,300,5.693,0.327,86.574
+2025,Old Target Intel,300,5.807,0.35,86.203
+2026,Plain ADP,300,5.827,0.327,88.214
+2026,New Target Intel,300,5.76,0.33,88.488
+2026,Old Target Intel,300,7.903,0.147,82.86
 """)
     write_page("methodology/index.html", build_methodology(accuracy))
 
@@ -980,6 +1088,7 @@ def main():
         "/privacy/",
         "/terms/",
         "/refunds/",
+        "/data-credits/",
     ]
     (SITE / "sitemap.xml").write_text(build_sitemap(pages))
     print(f"  wrote /sitemap.xml ({len(pages)+2} URLs)")
