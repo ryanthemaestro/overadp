@@ -23,7 +23,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OverADP | AI Fantasy Football Draft Assistant</title>
-<meta name="description" content="ADP tells you who everyone else is drafting. OverADP blends model projections with ADP and adds 80% ranges and roster-aware next-pick help, and publishes how the model is tested.">
+<meta name="description" content="OverADP follows ADP, fits picks to your roster and warns you about players who cost too much. Projections with 80% ranges, and every test published, wins and losses.">
 <meta name="keywords" content="fantasy football draft assistant, fantasy football AI predictions, opportunity cost draft strategy, VBD draft guide, fantasy football ADP, fantasy football sleepers, fantasy draft tool, fantasy football busts">
 <meta property="og:title" content="The AI Fantasy Football Draft Assistant">
 <meta property="og:description" content="OverADP reacts to your roster and every live pick, and warns you about players who cost too much. Test one pick free.">
@@ -353,7 +353,7 @@ footer a:hover{color:var(--green);}
     <button class="hamburger" onclick="document.querySelector('.nav-links').classList.toggle('open')" aria-label="Toggle menu">MENU</button>
     <div class="nav-links">
       <a href="/2026/top-sleepers/" onclick="document.querySelector('.nav-links').classList.remove('open')">Sleepers</a>
-      <a href="/2026/top-busts/" onclick="document.querySelector('.nav-links').classList.remove('open')">Busts</a>
+      <a href="/2026/top-busts/" onclick="document.querySelector('.nav-links').classList.remove('open')">Avoid</a>
       <a href="/2026/qb-rankings/" onclick="document.querySelector('.nav-links').classList.remove('open')">Rankings</a>
       <a href="/2026/who-should-i-draft/" onclick="document.querySelector('.nav-links').classList.remove('open')">Compare</a>
       <a href="/2026/adp-vs-model/" onclick="document.querySelector('.nav-links').classList.remove('open')">Research</a>
@@ -367,10 +367,10 @@ footer a:hover{color:var(--green);}
 <main id="main">
 <section class="hero">
   <div class="wrap">
-    <div class="hero-tag anim"><span class="dot"></span> 2026 BOARD · NEW MODEL + ADP · TARGET INTEL · 824 SKILL-PLAYER PROJECTIONS</div>
+    <div class="hero-tag anim"><span class="dot"></span> 2026 BOARD · NEW MODEL + ADP · TARGET INTEL · 822 SKILL-PLAYER PROJECTIONS</div>
     <h1 class="anim anim-d1">KNOW WHO TO DRAFT NEXT. <span class="green">AND WHO TO AVOID.</span></h1>
     <p class="hero-sub anim anim-d2">
-      ADP tells you who everyone else is drafting. <strong>OverADP analyzes player projections, your roster and every live pick, then shows your next best picks and who costs too much.</strong> Every projection comes with an 80% range and sits beside current ADP, so you can see where the model and the market disagree.
+      ADP tells you who everyone else is drafting. <strong>OverADP analyzes player projections, your roster and every live pick, then shows your next best picks and who costs too much.</strong> Every projection comes with an 80% range and sits beside ADP, so you can see where the model and the market disagree.
     </p>
     <p class="hero-proof-note anim anim-d2">Projections are estimates, not guarantees. <a href="#proof" style="color:inherit;text-decoration:underline;">How we test the model</a>.</p>
     <div class="hero-cta anim anim-d3">
@@ -389,7 +389,7 @@ footer a:hover{color:var(--green);}
       <div class="ks-col adp">
         <div class="ks-label">Every Projection</div>
         <div class="ks-num green" aria-label="80 percent target range">80%</div>
-        <div class="ks-sub">target range, shown beside current ADP</div>
+        <div class="ks-sub">target range, shown beside ADP</div>
         <div class="ks-badge win">✓ UNCERTAINTY INCLUDED</div>
       </div>
     </div>
@@ -488,7 +488,7 @@ footer a:hover{color:var(--green);}
     </div>
 
     <div style="max-width:700px;margin:0 auto;text-align:center;">
-      <p style="color:var(--fg2);font-size:13px;line-height:1.7;">The table below reports held-out accuracy for every player in the 2024 and 2025 test seasons. Projections blend the model 50/50 with ADP, the combination that tested best on 2019 to 2025. <a href="/2026/adp-vs-model/" style="color:var(--green);">How it compares with ADP</a>.</p>
+      <p style="color:var(--fg2);font-size:13px;line-height:1.7;">The table below reports held-out accuracy for every player in the 2024 and 2025 test seasons. Projections blend the model 50/50 with ADP, the combination with the lowest error on 2019 to 2025. <a href="/2026/adp-vs-model/" style="color:var(--green);">How it compares with ADP</a>.</p>
     </div>
   </div>
 </section>
@@ -498,7 +498,7 @@ footer a:hover{color:var(--green);}
   <div class="wrap">
     <div class="section-tag">Accuracy</div>
     <div class="section-title">The Full Numbers</div>
-    <div class="section-desc">Live board (model blended with ADP) in the 2024 and 2025 test seasons, for players with a prior NFL season or a top-150 draft pick. Each season was predicted using only earlier seasons. The 2026 board contains 824 QB/RB/WR/TE projections, plus separate K/DEF consensus support in the War Room.</div>
+    <div class="section-desc">Live board (model blended with ADP) in the 2024 and 2025 test seasons, for players with a prior NFL season or a top-150 draft pick. Each season was predicted using only earlier seasons. The 2026 board contains 822 QB/RB/WR/TE projections, plus separate K/DEF streaming ranks in the War Room.</div>
 
     <table class="metrics-table">
       <thead>
@@ -566,32 +566,32 @@ footer a:hover{color:var(--green);}
       <div class="feat-card">
         <div class="feat-icon">▸ ROLES</div>
         <div class="feat-title">Roster, Depth &amp; Competition</div>
-        <div class="feat-desc">WR1 vs WR3 changes everything. We overlay current Sleeper roster/depth data so post-draft movement gets reflected on the board. We compute <strong>teammate target competition</strong> from prior-season production on the current roster.</div>
+        <div class="feat-desc">WR1 vs WR3 changes everything. We use current rosters and depth charts, so moves made after the NFL draft show up on the board. We compute <strong>teammate target competition</strong> from prior-season production on the current roster.</div>
       </div>
       <div class="feat-card">
         <div class="feat-icon">▸ VBD</div>
         <div class="feat-title">Value-Based Draft Board</div>
-        <div class="feat-desc">Players ranked by Value Based Drafting, not raw points. Knows when positions are running thin. Draft the right position at the right time.</div>
+        <div class="feat-desc">The board weighs ADP, points above a replacement player and the spots you still need. It re-sorts after every pick.</div>
       </div>
       <div class="feat-card">
         <div class="feat-icon">▸ TARGET</div>
-        <div class="feat-title">Target Intel Policy</div>
+        <div class="feat-title">Target Intel</div>
         <div class="feat-desc">Shows the next best picks by ADP that fit your roster, and skips players the model rates far below their draft price, with the reason. In the War Room it updates instantly after every DRAFT, TAKEN, undo, reset, or roster-setting change.</div>
       </div>
       <div class="feat-card">
         <div class="feat-icon">▸ SLEEPERS</div>
         <div class="feat-title">Sleeper Detection</div>
-        <div class="feat-desc">When our model ranks a player far above current ADP, we flag the price gap as a sleeper candidate. It is a disagreement signal, not a guarantee.</div>
+        <div class="feat-desc">When our projections rank a player well above his ADP, we flag him as a sleeper. It is a disagreement signal, not a guarantee.</div>
       </div>
       <div class="feat-card">
-        <div class="feat-icon">▸ BUSTS</div>
-        <div class="feat-title">Bust Alerts</div>
-        <div class="feat-desc">Flags players going well ahead of their projection, so you can double-check the price before you spend the pick.</div>
+        <div class="feat-icon">▸ AVOID</div>
+        <div class="feat-title">Avoid Warnings</div>
+        <div class="feat-desc">Flags players in the first 120 picks whom our model rates at least 25% below their draft price. In our tests about one in three busted, versus about one in six normally.</div>
       </div>
       <div class="feat-card">
         <div class="feat-icon">▸ SCARCITY</div>
         <div class="feat-title">Positional Scarcity</div>
-        <div class="feat-desc">See which positions have the steepest talent cliffs. If TE drops off a cliff after the top 5, you know to grab one early.</div>
+        <div class="feat-desc">See which positions have the steepest talent cliffs. Use it to break ties between players going around the same spot.</div>
       </div>
       <div class="feat-card">
         <div class="feat-icon">▸ INJURY</div>
@@ -599,7 +599,7 @@ footer a:hover{color:var(--green);}
         <div class="feat-desc">Not every decline is a bust. Games played and points per game are modeled separately, so a missed half-season is not automatically read as lost talent.</div>
       </div>
       <div class="feat-card">
-        <div class="feat-icon">▸ CONTRACTS</div>
+        <div class="feat-icon">▸ ROUTES</div>
         <div class="feat-title">Route Data</div>
         <div class="feat-desc">Routes run, targets per route and yards per route show which pass catchers earn looks when they are on the field.</div>
       </div>
@@ -611,7 +611,7 @@ footer a:hover{color:var(--green);}
       <div class="feat-card">
         <div class="feat-icon">▸ HANDCUFFS</div>
         <div class="feat-title">Handcuff Alerts</div>
-        <div class="feat-desc">Automatically finds backup RBs on the same team as your starters. Draft insurance for your 1st-round picks.</div>
+        <div class="feat-desc">Automatically finds backup RBs on the same team as your starters. Insurance for your early picks.</div>
       </div>
       <div class="feat-card">
         <div class="feat-icon">▸ BYE</div>
@@ -633,7 +633,7 @@ footer a:hover{color:var(--green);}
         <div class="label">Test Seasons</div>
       </div>
       <div class="social-stat">
-        <div class="num">824</div>
+        <div class="num">822</div>
         <div class="label">Skill Projections</div>
       </div>
       <div class="social-stat">
@@ -656,15 +656,15 @@ footer a:hover{color:var(--green);}
     <div class="section-title">Ask The AI.<br><span style="color:var(--green)">See Its Answer Change.</span></div>
     <p class="section-desc">Mark players taken, watch the AI recalculate, then record one pick free. Unlock every projection, 80%-target range, sleeper, avoid warning, handcuff, and recommendation rationale for <strong>$6.99 for one complete draft</strong>. Projections are decision aids, not guarantees.</p>
     <a href="/app/" class="btn btn-go">ASK THE AI WHO TO DRAFT NEXT →</a>
-    <p style="color:var(--fg3);font-size:12px;margin-top:16px;font-family:var(--mono);">⚡ Instant access · No subscription rebilling · Works in any league format</p>
+    <p style="color:var(--fg3);font-size:12px;margin-top:16px;font-family:var(--mono);">⚡ Instant access · No subscription rebilling · Works alongside any draft site</p>
   </div>
 </section>
 
 <!-- FOOTER -->
 <footer>
   <div class="wrap">
-    <p>© 2026 OverADP · Machine learning fantasy football draft tools · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refunds/">Refunds</a> · <a href="mailto:overadp@gmail.com">overadp@gmail.com</a></p>
-    <p>Not affiliated with the NFL · Predictions based on historical data</p>
+    <p>© 2026 OverADP · Machine learning fantasy football draft tools · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refunds/">Refunds</a> · <a href="/data-credits/">Data Credits</a> · <a href="mailto:overadp@gmail.com">overadp@gmail.com</a></p>
+    <p>Not affiliated with the NFL · Projections are estimates · ADP data courtesy of <a href="https://fantasyfootballcalculator.com" rel="noopener">FantasyFootballCalculator.com</a></p>
   </div>
 </footer>
 
@@ -698,7 +698,7 @@ footer a:hover{color:var(--green);}
     "name":"OverADP",
     "applicationCategory":"SportsApplication",
     "operatingSystem":"Web",
-    "description":"Fantasy football draft tool with machine-learning projections blended with ADP, current roster and depth-chart context, 80% ranges, and roster-aware Target Intel with avoid warnings. Point-model results aggregate 1,052 held-out player-season predictions from 2024 and 2025.",
+    "description":"Fantasy football draft tool with machine-learning projections blended with ADP, current roster and depth-chart context, 80% ranges, and roster-aware Target Intel with avoid warnings. Tested on 1,303 held-out player-seasons from 2024 and 2025.",
     "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}
   },
   {
@@ -707,7 +707,7 @@ footer a:hover{color:var(--green);}
     "mainEntity":[
       {"@type":"Question","name":"How accurate is OverADP?","acceptedAnswer":{"@type":"Answer","text":"In the 2024 and 2025 test seasons, each predicted using only earlier seasons, the live board (model blended with ADP) missed by 27.7 half-PPR points per player on average across 1,303 players, with an R² of 0.68. About 77% of outcomes fell inside the 80% ranges."}},
       {"@type":"Question","name":"Is OverADP free?","acceptedAnswer":{"@type":"Answer","text":"You can browse the board, mark live picks taken, watch Target Intel recalculate, and record one preview pick free. Unlock full projections, 80%-target ranges, sleeper and avoid lists, and handcuff alerts for $6.99 for one complete draft."}},
-      {"@type":"Question","name":"What positions does OverADP cover?","acceptedAnswer":{"@type":"Answer","text":"OverADP covers QB, RB, WR, and TE with one gradient-boosted model blended with ADP. K and DEF use consensus and regression-to-mean support because they are statistically noisy. Play-by-play, route, depth-chart, college and draft data power the projections."}},
+      {"@type":"Question","name":"What positions does OverADP cover?","acceptedAnswer":{"@type":"Answer","text":"OverADP covers QB, RB, WR, and TE with one gradient-boosted model blended with ADP. K and DEF are ranked by their Week 1 to 3 schedule, because full-season projections for them are mostly noise. Play-by-play, route, depth-chart, college and draft data power the projections."}},
       {"@type":"Question","name":"What is Target Intel?","acceptedAnswer":{"@type":"Answer","text":"Target Intel is the live pick list. After every pick it shows the next best players by ADP that fit your roster, and it skips players the model rates far below their draft price, with the reason."}}
     ]
   }
