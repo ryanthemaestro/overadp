@@ -26,12 +26,12 @@
 <meta name="description" content="ADP tells you who everyone else is drafting. OverADP blends model projections with ADP and adds 80% ranges and roster-aware next-pick help, and publishes how the model is tested.">
 <meta name="keywords" content="fantasy football draft assistant, fantasy football AI predictions, opportunity cost draft strategy, VBD draft guide, fantasy football ADP, fantasy football sleepers, fantasy draft tool, fantasy football busts">
 <meta property="og:title" content="The AI Fantasy Football Draft Assistant">
-<meta property="og:description" content="ADP tells you who everyone else is drafting. OverADP's AI reacts to your roster and every live pick to recommend who to draft next. Test one pick free.">
+<meta property="og:description" content="OverADP reacts to your roster and every live pick, and warns you about players who cost too much. Test one pick free.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://overadp.com">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="The AI Fantasy Football Draft Assistant">
-<meta name="twitter:description" content="ADP follows the crowd. OverADP's AI reacts to your roster and every live pick to recommend who to draft next. Test one pick free.">
+<meta name="twitter:description" content="OverADP reacts to your roster and every live pick, and warns you about players who cost too much. Test one pick free.">
 <link rel="canonical" href="https://overadp.com">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -368,9 +368,9 @@ footer a:hover{color:var(--green);}
 <section class="hero">
   <div class="wrap">
     <div class="hero-tag anim"><span class="dot"></span> 2026 BOARD · NEW MODEL + ADP · TARGET INTEL · 824 SKILL-PLAYER PROJECTIONS</div>
-    <h1 class="anim anim-d1">KNOW WHO TO DRAFT NEXT. <span class="green">AND WHO CAN WAIT.</span></h1>
+    <h1 class="anim anim-d1">KNOW WHO TO DRAFT NEXT. <span class="green">AND WHO TO AVOID.</span></h1>
     <p class="hero-sub anim anim-d2">
-      ADP tells you who everyone else is drafting. <strong>OverADP analyzes player projections, your roster and every live pick, then tells you who to draft next and who can wait.</strong> Every projection comes with an 80% range and sits beside current ADP, so you can see where the model and the market disagree.
+      ADP tells you who everyone else is drafting. <strong>OverADP analyzes player projections, your roster and every live pick, then shows your next best picks and who costs too much.</strong> Every projection comes with an 80% range and sits beside current ADP, so you can see where the model and the market disagree.
     </p>
     <p class="hero-proof-note anim anim-d2">Projections are estimates, not guarantees. <a href="#proof" style="color:inherit;text-decoration:underline;">How we test the model</a>.</p>
     <div class="hero-cta anim anim-d3">
@@ -556,7 +556,7 @@ footer a:hover{color:var(--green);}
   <div class="wrap">
     <div class="section-tag">Features</div>
     <div class="section-title">Your Draft Weapons</div>
-    <div class="section-desc">80% ranges. Depth-chart awareness. College context for rookies. Opportunity-cost Target Intel. Live draft tracking.</div>
+    <div class="section-desc">80% ranges. Depth-chart awareness. College context for rookies. Target Intel with avoid warnings. Live draft tracking.</div>
     <div class="feat-grid">
       <div class="feat-card">
         <div class="feat-icon">▸ COLLEGE</div>
@@ -576,7 +576,7 @@ footer a:hover{color:var(--green);}
       <div class="feat-card">
         <div class="feat-icon">▸ TARGET</div>
         <div class="feat-title">Target Intel Policy</div>
-        <div class="feat-desc">Opportunity-cost math decides when to lean into ADP, VBD, roster needs, flex paths, scarcity, and next-turn availability. In the War Room it updates instantly after every DRAFT, TAKEN, undo, reset, or roster-setting change.</div>
+        <div class="feat-desc">Shows the next best picks by ADP that fit your roster, and skips players the model rates far below their draft price, with the reason. In the War Room it updates instantly after every DRAFT, TAKEN, undo, reset, or roster-setting change.</div>
       </div>
       <div class="feat-card">
         <div class="feat-icon">▸ SLEEPERS</div>
@@ -654,7 +654,7 @@ footer a:hover{color:var(--green);}
   <div class="wrap">
     <div class="section-tag">Try It</div>
     <div class="section-title">Ask The AI.<br><span style="color:var(--green)">See Its Answer Change.</span></div>
-    <p class="section-desc">Mark players taken, watch the AI recalculate, then record one pick free. Unlock every projection, 80%-target range, sleeper candidate, bust candidate, handcuff, and recommendation rationale for <strong>$6.99 for one complete draft</strong>. Projections are decision aids, not guarantees.</p>
+    <p class="section-desc">Mark players taken, watch the AI recalculate, then record one pick free. Unlock every projection, 80%-target range, sleeper, avoid warning, handcuff, and recommendation rationale for <strong>$6.99 for one complete draft</strong>. Projections are decision aids, not guarantees.</p>
     <a href="/app/" class="btn btn-go">ASK THE AI WHO TO DRAFT NEXT →</a>
     <p style="color:var(--fg3);font-size:12px;margin-top:16px;font-family:var(--mono);">⚡ Instant access · No subscription rebilling · Works in any league format</p>
   </div>
@@ -698,7 +698,7 @@ footer a:hover{color:var(--green);}
     "name":"OverADP",
     "applicationCategory":"SportsApplication",
     "operatingSystem":"Web",
-    "description":"Fantasy football draft tool with machine-learning projections blended with ADP, current roster and depth-chart context, 80% ranges, and opportunity-cost Target Intel. Point-model results aggregate 1,052 held-out player-season predictions from 2024 and 2025.",
+    "description":"Fantasy football draft tool with machine-learning projections blended with ADP, current roster and depth-chart context, 80% ranges, and roster-aware Target Intel with avoid warnings. Point-model results aggregate 1,052 held-out player-season predictions from 2024 and 2025.",
     "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}
   },
   {
@@ -706,9 +706,9 @@ footer a:hover{color:var(--green);}
     "@type":"FAQPage",
     "mainEntity":[
       {"@type":"Question","name":"How accurate is OverADP?","acceptedAnswer":{"@type":"Answer","text":"In the 2024 and 2025 test seasons, each predicted using only earlier seasons, the live board (model blended with ADP) missed by 27.7 half-PPR points per player on average across 1,303 players, with an R² of 0.68. About 77% of outcomes fell inside the 80% ranges."}},
-      {"@type":"Question","name":"Is OverADP free?","acceptedAnswer":{"@type":"Answer","text":"You can browse the board, mark live picks taken, watch Target Intel recalculate, and record one preview pick free. Unlock full projections, 80%-target ranges, sleeper and bust candidates, and handcuff alerts for $6.99 for one complete draft."}},
+      {"@type":"Question","name":"Is OverADP free?","acceptedAnswer":{"@type":"Answer","text":"You can browse the board, mark live picks taken, watch Target Intel recalculate, and record one preview pick free. Unlock full projections, 80%-target ranges, sleeper and avoid lists, and handcuff alerts for $6.99 for one complete draft."}},
       {"@type":"Question","name":"What positions does OverADP cover?","acceptedAnswer":{"@type":"Answer","text":"OverADP covers QB, RB, WR, and TE with one gradient-boosted model blended with ADP. K and DEF use consensus and regression-to-mean support because they are statistically noisy. Play-by-play, route, depth-chart, college and draft data power the projections."}},
-      {"@type":"Question","name":"What is Target Intel?","acceptedAnswer":{"@type":"Answer","text":"Target Intel is roster-aware opportunity-cost draft math. It updates after every pick and combines ADP, VBD, roster holes, flex fit, live draft state, scarcity, and next-turn availability to recommend the next target."}}
+      {"@type":"Question","name":"What is Target Intel?","acceptedAnswer":{"@type":"Answer","text":"Target Intel is the live pick list. After every pick it shows the next best players by ADP that fit your roster, and it skips players the model rates far below their draft price, with the reason."}}
     ]
   }
 ]
