@@ -53,6 +53,17 @@ Run full model exports deliberately after meaningful preseason/roster changes,
 then review accuracy, player coverage, and the browser rehearsal before
 publishing.
 
+After any projection rebuild, add the inputs behind the app's AVOID warnings
+(model-only points, ADP-implied points, games missed last season):
+
+```bash
+python scripts/add_avoid_inputs.py --projections path/to/projections_2026.csv
+```
+
+Target Intel follows ADP, applies the roster rules and skips AVOID players. If
+these fields are missing, the app shows the published bust list instead and
+Target Intel follows ADP without skipping anyone.
+
 See [`docs/DRAFT_DAY_RUNBOOK.md`](docs/DRAFT_DAY_RUNBOOK.md) for the release
 and pre-draft checklist. See
 [`docs/KDEF_STREAMING_MODEL.md`](docs/KDEF_STREAMING_MODEL.md) for the special

@@ -1144,6 +1144,9 @@
     padding: 9px 10px;
   }
   .proof-guide strong { color: var(--wr); }
+  .avoid-note { margin-top: 8px; padding: 8px 10px; border: 1px solid rgba(255,68,68,0.35); border-left: 3px solid #ff4444; }
+  .avoid-note-title { font-family: var(--mono); font-size: 10px; font-weight: 700; color: #ff7777; margin-bottom: 4px; }
+  .avoid-note-row { font-size: 12px; color: var(--fg); padding: 4px 0; }
 
   /* Loading overlay */
   .loading-overlay {
@@ -1741,7 +1744,7 @@
     <div id="byePanel">
       <div style="color:var(--smoke);font-size:12px;padding:4px;">Draft players to check conflicts.</div>
     </div>
-    <div class="panel-title" style="margin-top:16px;">Sleepers & Busts</div>
+    <div class="panel-title" style="margin-top:16px;">Sleepers & Avoids</div>
     <div id="sleepersPanel">
       <div style="color:var(--smoke);font-size:12px;padding:4px;">Load data to see model vs ADP gaps.</div>
     </div>
@@ -1760,7 +1763,7 @@
   <div class="info-modal">
     <button class="close-btn" onclick="toggleInfo()" aria-label="Close War Room guide">&times;</button>
     <h2>OverADP: How to Use the War Room</h2>
-    <p id="dataCoverageSummary">OverADP is an AI-powered fantasy football draft assistant. It uses a machine-learning model trained on NFL seasons since 2014 (play-by-play opportunity, route participation, depth charts, team context and college production), blended 50/50 with ADP, with 80% ranges built from past projection misses. Target Intel uses opportunity-cost draft math that adapts to roster settings, live picks, VBD, ADP, flex paths, and player availability before your next turn. The projection model and daily draft-market refresh are dated separately so you can verify freshness.</p>
+    <p id="dataCoverageSummary">OverADP is an AI-powered fantasy football draft assistant. It uses a machine-learning model trained on NFL seasons since 2014 (play-by-play opportunity, route participation, depth charts, team context and college production), blended 50/50 with ADP, with 80% ranges built from past projection misses. Target Intel follows ADP, adapts to your roster settings and live picks, and skips players the model rates far below their draft price. The projection model and daily draft-market refresh are dated separately so you can verify freshness.</p>
 
     <h2>Understanding the UI</h2>
     <h3>Player Pool (Left Panel)</h3>
@@ -1778,7 +1781,7 @@
       <tr><td><span class="tag tag-yellow">Q / D / O / IR / PUP / SUSP</span></td><td>Color-coded availability badges follow familiar fantasy-football shorthand. Hover over a badge for the current status, return estimate, expected games missed, and availability-adjusted roster value. The pop-up closes as soon as you move away or scroll. No badge means no current availability flag. It does not mean guaranteed health.</td></tr>
       <tr><td><span class="tag tag-yellow">RANGE</span></td><td>The model's <strong>80%-target season projection range</strong>, shown low–high. It is calibrated across comparable players; it is not an 80% guarantee for one player. Wider ranges mean more uncertainty. Rookie and second-year ranges are widened to reflect their limited history.</td></tr>
       <tr><td><span class="tag tag-red">UNC</span></td><td><strong>Uncertainty</strong>: low / medium / high, based on RANGE width relative to PROJ within the player's position. Low means a tighter range. High means a wider range or a player near replacement level.</td></tr>
-      <tr><td><span class="tag tag-red">DRAFT RISK</span></td><td>Low, medium or high: a draft-value warning that combines RANGE uncertainty, recent injury history, rookie/second-year unknowns, possible ADP overpay, and low VBD at the player's cost. It is not a medical projection.</td></tr>
+      <tr><td><span class="tag tag-red">DRAFT RISK</span></td><td>Low, medium or high: a draft-value warning that combines RANGE uncertainty, recent injury history, rookie/second-year unknowns, possible ADP overpay, and low VBD at the player's cost. AVOID players are always high. It is not a medical projection.</td></tr>
       <tr><td><span class="tag tag-blue">BYE</span></td><td>Bye week for this player's team. Watch for conflicts with your other starters.</td></tr>
     </table>
     <h3>Draft Board Sort</h3>
@@ -1798,10 +1801,10 @@
     <h3>Right Sidebar Panels</h3>
     <table>
       <tr><th>Panel</th><th>What It Shows</th></tr>
-      <tr><td><strong>Target Intel</strong></td><td>Top recommendations from opportunity-cost draft math, blended with VBD, live roster holes, flex needs, positional scarcity, next-turn availability, and intrinsic player uncertainty. Sleeper/bust and Value vs. ADP labels remain visible as context without being counted again. It schedules DEF and K late, adapts their timing when multiple slots are required, and activates Roster Lock before any pick could make the configured lineup impossible to complete.</td></tr>
+      <tr><td><strong>Target Intel</strong></td><td>The next best picks by ADP that fit your roster. Players on the AVOID list are skipped and shown underneath with the reason. Players expected to miss games move back. It schedules DEF and K late, adapts their timing when multiple slots are required, and activates Roster Lock before any pick could make the configured lineup impossible to complete.</td></tr>
       <tr><td><strong>Positional Scarcity</strong></td><td>Drop-off from elite to replacement level per position. Higher dropoff = position is scarce = draft early.</td></tr>
       <tr><td><strong>Bye Conflicts</strong></td><td>Warns when multiple starters share a bye week. Critical = no bench coverage. Warning = bench available.</td></tr>
-      <tr><td><strong>Sleepers &amp; Busts</strong></td><td>Compares model rank vs ADP. Sleepers = model ranks higher than market. Busts = market overvalues.</td></tr>
+      <tr><td><strong>Sleepers &amp; Avoids</strong></td><td>Sleepers = the model ranks him higher than the market does. AVOID = going in the first 120 picks while the model alone is 25% or more below the points his ADP implies.</td></tr>
       <tr><td><strong>Handcuff Alerts</strong></td><td>Backup RBs on the same team as your starting RBs. If your starter goes down, the handcuff takes over.</td></tr>
       <tr><td><strong>Opponent Drafts</strong></td><td>Tracks what positions opponents are taking, so you can spot position runs.</td></tr>
     </table>
@@ -1811,9 +1814,10 @@
     <p>VBD = Projected Points − Replacement Level Points. The replacement level is the projected points of the last player typically drafted at each position (including bench). This means even bench-worthy players get positive VBD, helping you compare value across all rounds, not just the early ones.</p>
 
     <h3>Target Intel</h3>
-    <p>Target Intel is separate from the point-projection model. It asks a draft-specific question: given your roster, league settings, current pick, next pick, ADP price, and the players still available, who is worth taking now?</p>
-    <p>The recommendation layer is ADP-guarded: ADP remains the price anchor, but the app boosts players with enough VBD, roster need, and scarcity to justify taking them now, especially when the next-turn estimate says they probably will not make it back.</p>
-    <p>Roster settings matter. No-flex, multi-flex, 2QB, unusual starter counts, and very shallow or deep benches all change the opportunity cost and next-pick math directly.</p>
+    <p>Target Intel is separate from the point-projection model. It lists the next available players by ADP who fit your roster and league settings, and leaves out anyone on the AVOID list.</p>
+    <p><strong>Why it follows ADP:</strong> we simulated drafts for 2019 to 2026. Following ADP and skipping the AVOID list was the steadiest approach we tested. Letting the model reorder ADP more freely did not help reliably. This is historical testing, not a guarantee, and it has not been through a live season.</p>
+    <p><strong>What AVOID means:</strong> let someone else take him at that price. In the same tests about one in three AVOID players busted, versus about one in six normally, so most still did not bust.</p>
+    <p>Roster settings matter. Starter counts, flex spots and bench size control which positions are still open. ADP comes from one-quarterback leagues, so if you start two or more quarterbacks, Target Intel uses value over replacement, roster need and next-turn odds instead.</p>
 
     <h3>Positional Scarcity</h3>
     <p>Measures the drop-off from the elite tier to replacement level at each position. If QB has a small dropoff but TE has a huge one, you should prioritize TE, because the quality falls off a cliff after the top TEs are gone.</p>
@@ -1838,7 +1842,7 @@
       <tr><td><strong>WR</strong></td><td>25.21</td><td>38.32</td><td>0.67</td><td>515</td></tr>
       <tr><td><strong>TE</strong></td><td>17.99</td><td>28.14</td><td>0.67</td><td>276</td></tr>
     </table>
-    <p>When the model and ADP disagree strongly, it flags sleepers (model rank better than ADP) and busts (ADP rank better than model).</p>
+    <p>When the model and ADP disagree strongly, it flags sleepers (model rank better than ADP) and AVOID players (model at least 25% below the points ADP implies).</p>
 
     <h3>Handcuff Alerts</h3>
     <p>A <strong>handcuff</strong> is a backup RB on the same NFL team as your starting RB. If your starter gets injured, their backup typically takes over the starting role and inherits most of the carries, which makes them valuable insurance.</p>
@@ -1857,7 +1861,7 @@
     <table>
       <tr><th>Model</th><th>Role</th></tr>
       <tr><td><strong>v6 point model</strong></td><td>Gradient-boosted QB/RB/WR/TE projections from public data.</td></tr>
-      <tr><td><strong>Target Intel</strong></td><td>Opportunity-cost next-pick scoring for live draft recommendations.</td></tr>
+      <tr><td><strong>Target Intel</strong></td><td>ADP order with roster rules and the AVOID list for live draft recommendations.</td></tr>
       <tr><td><strong>ADP blend</strong></td><td>50/50 average of the model and ADP-implied points.</td></tr>
       <tr><td><strong>80% ranges</strong></td><td>Built from past projection misses by position and projection level.</td></tr>
       <tr><td><strong>K/DEF</strong></td><td>Current depth-chart starters ranked for Weeks 1–3 by market-implied scoring, opponent, venue, and a backtested late-round streaming policy.</td></tr>
@@ -1922,7 +1926,7 @@
   <div class="auth-modal" style="max-width:480px;">
     <div class="upgrade-kicker" id="upgradeKicker">Your live preview worked</div>
     <h2 id="upgradeHeadline">Keep the AI live through your final pick.</h2>
-    <p class="upgrade-continuity" id="upgradeContinuity">You saw the AI react to your board and roster. Keep getting who to draft now and who can wait after every selection.</p>
+    <p class="upgrade-continuity" id="upgradeContinuity">You saw the AI react to your board and roster. Keep getting who to draft next and who to avoid after every selection.</p>
     <ul class="upgrade-proof-list">
       <li>Live recommendations recalculate after every pick</li>
       <li>Roster fit, positional scarcity and ADP in one clear answer</li>
@@ -2005,6 +2009,7 @@ let byeWeeks = {};
 let scarcityData = [];
 let sleepersData = [];
 let bustsData = [];
+let avoidRuleActive = false;
 let intelByPlayerKey = {};
 let rosterConfig = {};
 let dataMetadata = {};
@@ -2304,8 +2309,8 @@ function showUpgrade(){
   document.getElementById('upgradeKicker').textContent=proofComplete?'Your live preview worked':'Unlock your complete draft';
   document.getElementById('upgradeHeadline').textContent='Keep the AI live through your final pick.';
   document.getElementById('upgradeContinuity').textContent=proofComplete
-    ?'You saw the AI react to your board and roster. Keep getting who to draft now and who can wait after every selection.'
-    :'Get a fresh AI recommendation after every selection: who to draft now and who can wait.';
+    ?'You saw the AI react to your board and roster. Keep getting who to draft next and who to avoid after every selection.'
+    :'Get a fresh AI recommendation after every selection: who to draft next and who to avoid.';
   document.getElementById('upgradeOverlay').classList.remove('hidden');
   // Show a hint for non-logged-in users so they know signup is part of the flow
   const hint = document.getElementById('upgradeAuthHint');
@@ -2538,6 +2543,27 @@ function normalizeRiskTier(tier){
   return v==='high'||v==='medium'||v==='low'?v:'low';
 }
 
+// AVOID: the model-only projection is far below what the player's ADP implies.
+// Backtest (2019-2026, first 120 picks): these players busted about twice as
+// often as others drafted in the same range. Later flags did not help, so the
+// rule stops at pick 120.
+const AVOID_GAP=-0.25;
+const AVOID_MAX_ADP=120;
+const AVOID_MIN_GAMES_MISSED=4;
+function avoidInfo(p){
+  if(!p||p.position==='K'||p.position==='DEF')return null;
+  const adp=Number(p.adp);
+  const model=p.model_points==null?NaN:Number(p.model_points);
+  const implied=Number(p.adp_implied_points);
+  if(!(adp>0&&adp<=AVOID_MAX_ADP)||!Number.isFinite(model)||!(implied>0))return null;
+  const gap=model/implied-1;
+  if(gap>AVOID_GAP)return null;
+  const pct=Math.round(Math.abs(gap)*100);
+  const missed=Math.round(Number(p.games_missed_lag1)||0);
+  const reason=`Model is ${pct}% below his draft price${missed>=AVOID_MIN_GAMES_MISSED?`; missed ${missed} games last year`:''}`;
+  return {gap,pct,missed,reason};
+}
+
 function computeDraftRisk(p){
   if(!p || p.position==='K' || p.position==='DEF'){
     return {tier:'low', score:0, intrinsicScore:0, reasons:[]};
@@ -2606,6 +2632,12 @@ function computeDraftRisk(p){
     reasons.push('thin projection');
   }
 
+  const avoid=avoidInfo(p);
+  if(avoid){
+    score=Math.max(4,score);
+    reasons.unshift('model far below price');
+  }
+
   let tier='low';
   if(score>=4) tier='high';
   else if(score>=2) tier='medium';
@@ -2645,6 +2677,18 @@ function buildDraftIntel(){
     p.adp_rank = Number.isFinite(adp) && adp > 0 && adp < 200 ? Math.round(adp) : null;
     p.adp_edge = p.adp_rank && p.model_rank ? p.adp_rank - p.model_rank : null;
   });
+
+  // Boards with model-only points use the stricter AVOID rule. Older boards keep
+  // the published bust list.
+  avoidRuleActive=skill.some(p=>p.model_points!=null&&Number(p.adp_implied_points)>0);
+  if(avoidRuleActive){
+    bustsData=skill.map(p=>({p,avoid:avoidInfo(p)})).filter(x=>x.avoid).map(({p,avoid})=>({
+      player_name:p.player_name,position:p.position,team:p.team,label:'AVOID',
+      projected_points:p.projected_points,model_rank:p.model_rank,model_pos_rank:p.model_pos_rank,
+      adp:Number(p.adp),adp_gap:-avoid.pct,reason:avoid.reason
+    }));
+    skill.forEach(p=>{if(p.intel_label==='AVOID'){p.intel_label=null;p.intel_reason=null;}});
+  }
 
   intelByPlayerKey = {};
   [...sleepersData, ...bustsData].forEach(item=>{
@@ -3148,6 +3192,33 @@ function draftBoardScore(p,ownList){
   return guarded+coverageBonus-capPenalty;
 }
 
+// Target Intel order: market ADP, moved back for games the player is expected to
+// miss. In simulated 2019-2026 drafts, ADP minus the AVOID list was the steadiest
+// policy tested; larger model-led changes to ADP order did not help reliably.
+function adpFirstOrder(p,availability=injuryAvailabilityAdjustment(p)){
+  const adp=Number(p.adp);
+  const priced=Number.isFinite(adp)&&adp>0&&adp<200;
+  const base=priced?adp:200+Number(p.model_rank||999)/10;
+  return {priced,order:base+Math.max(0,Number(availability.valueLost)||0)};
+}
+
+function adpFirstPool(scored){
+  const skill=scored.filter(p=>p.position!=='K'&&p.position!=='DEF');
+  const open=skill.filter(p=>!p.at_position_cap);
+  const pool=open.length?open:skill;
+  const clean=pool.filter(p=>!avoidInfo(p));
+  return clean.length?clean:pool;
+}
+
+// Flagged players the market says are due by the next turn, so the user sees why
+// a familiar name is missing from the shortlist.
+function skippedAtPrice(timing){
+  const drafted=new Set([...myTeamIds,...opponentIds]);
+  return allPlayers
+    .filter(p=>!drafted.has(p.player_id)&&avoidInfo(p)&&Number(p.adp)<=Math.max(timing.nextPick,timing.pickNum+12))
+    .sort((a,b)=>Number(a.adp)-Number(b.adp));
+}
+
 function getRecommendations(){
   const drafted=new Set([...myTeamIds,...opponentIds]);
   const available=allPlayers.filter(p=>!drafted.has(p.player_id));
@@ -3179,6 +3250,9 @@ function getRecommendations(){
   const hardRosterDeadline=mandatoryNeeds.total>0&&rosterSlotsOpen>0&&mandatoryNeeds.total>=rosterSlotsOpen;
   const missingKDef=['K','DEF'].reduce((sum,pos)=>sum+Math.max(0,(starterSlots[pos]||0)-(myPosCount[pos]||0)),0);
   const hardSpecialTeamsDeadline=missingKDef>0&&rosterSlotsOpen>0&&missingKDef>=rosterSlotsOpen;
+  // ADP comes from one-quarterback leagues, so leagues that start two or more
+  // quarterbacks keep the opportunity-cost ranking.
+  const adpFirst=(starterSlots.QB!=null?starterSlots.QB:1)<=1;
   const maxTierGap=Math.max(1,...scarcityData.map(d=>Number(d.tier_gap)||0));
   const scarcityByPos={};
   scarcityData.forEach(d=>{scarcityByPos[d.position]=d;});
@@ -3281,12 +3355,24 @@ function getRecommendations(){
     if(round>=8&&directNeed>0&&!kd){score+=18;reasons.push('late starter hole');}
     if(round>=10&&flexNeed){score+=10;reasons.push('late flex hole');}
     if(!reasons.length)reasons.push('best value');
+    if(adpFirst&&!kd){
+      const market=adpFirstOrder(p,availability);
+      score=-market.order;
+      reasons.length=0;
+      reasons.push(market.priced?'next up by ADP':'best projection left');
+      if(directNeed>0)reasons.push('starter need');
+      else if(flexNeed)reasons.push('flex need');
+      if(guarded.pGone>=0.70)reasons.push('unlikely to return');
+      if(availability.reason)reasons.push(availability.reason);
+      if(hardRosterDeadline)reasons.push('roster required');
+    }
     return {
       ...p,
       score,
       guarded_score:guarded.score,
       guarded_reach:guarded.reach,
       guarded_p_gone:guarded.pGone,
+      at_position_cap:atOrOverCap,
       pick_reason:reasons.slice(0,4).join(' · ')
     };
   });
@@ -3296,7 +3382,7 @@ function getRecommendations(){
   // DRAFT button while the market says it is likely to survive beyond our next
   // turn. Permit a modest model-led reach and gradually widen it in late rounds.
   const maxDraftNowReach=Math.min(10,Math.max(4,round+2));
-  const draftNowPool=scored.filter(p=>
+  const draftNowPool=adpFirst?adpFirstPool(scored):scored.filter(p=>
     p.position==='K'||p.position==='DEF'||
     Number(p.guarded_reach||0)<=maxDraftNowReach||
     Number(p.guarded_p_gone||0)>=0.55
@@ -3319,7 +3405,7 @@ function getRecommendations(){
   // shortlist. Preserve at most four market checkpoints so Target Intel still
   // has room for one model-led alternative, while preventing an elite player
   // from disappearing solely because another due player already made the list.
-  if(!hardSpecialTeamsDeadline){
+  if(!adpFirst&&!hardSpecialTeamsDeadline){
     const marketCheckpoints=draftNowPool
       .filter(p=>
         p.position!=='K'&&p.position!=='DEF'&&
@@ -3532,6 +3618,7 @@ function injuryBadgeHtml(player){
 
 function intelBadgeHtml(player){
   if(player?.intel_label==='SLEEPER')return '<span class="intel-badge sleeper">SLEEPER</span>';
+  if(player?.intel_label==='AVOID')return `<span class="intel-badge bust" title="${escapeHtmlAttr(player.intel_reason||'')}">AVOID</span>`;
   if(player?.intel_label==='BUST')return '<span class="intel-badge bust">BUST</span>';
   return '';
 }
@@ -3941,6 +4028,10 @@ function renderRecommendations(recs){
     demoStartedTracked=true;
     gaEvent('demo_started',{preview_version:'one_pick_proof_v1'});
   }
+  const adpFirst=(rawSlots.qb!=null?Number(rawSlots.qb):1)<=1;
+  const skipped=preview&&adpFirst?skippedAtPrice(timing).slice(0,3):[];
+  const skippedHtml=skipped.length?`<div class="avoid-note"><div class="avoid-note-title">SKIPPED AT THIS PRICE</div>${skipped.map(p=>
+    `<div class="avoid-note-row"><strong>${escapeHtml(p.player_name)}</strong> ${p.position} · ADP ${Number(p.adp).toFixed(1)}<div class="player-sub">${escapeHtml(avoidInfo(p).reason)}</div></div>`).join('')}</div>`:'';
   c.innerHTML=header+proofGuide+recs.map((r,i)=>
     `<div class="intel-card">
       <div class="intel-rank">#${i+1}</div>
@@ -3953,7 +4044,7 @@ function renderRecommendations(recs){
         <button class="btn btn-sm btn-opp" onclick="draftPlayer('${r.player_id}','opponent')">TAKEN</button>
       </div>
     </div>`
-  ).join('');
+  ).join('')+skippedHtml;
 }
 
 function renderCompactIntel(recs,timing){
@@ -4179,7 +4270,7 @@ function loadSleepers(){
     const isSleeper = type === 'SLEEPER';
     const color = isSleeper ? '#44ff44' : '#ff4444';
     const gap = Math.round(item.adp_gap || 0);
-    const gapTxt = gap > 0 ? `+${gap}` : `${gap}`;
+    const gapTxt = item.label === 'AVOID' ? `${gap}%` : gap > 0 ? `+${gap}` : `${gap}`;
     const adpCost = p.adp_cost || formatAdpCost(item.adp);
     const bye = p.team ? (byeWeeks[p.team] || []) : [];
     const proj = canPreviewIntel() && p.projected_points ? `${p.projected_points.toFixed(1)} pts` : canPreviewIntel() ? '-' : '🔒';
@@ -4211,13 +4302,13 @@ function loadSleepers(){
     }
   }
   if(availBusts.length){
-    h+='<div style="color:#ff4444;font-size:11px;font-weight:700;padding:2px 0;margin-top:4px;">📉 BUSTS (ADP > model)</div>';
+    h+=`<div style="color:#ff4444;font-size:11px;font-weight:700;padding:2px 0;margin-top:4px;">${avoidRuleActive?'🚫 AVOID AT THIS PRICE':'📉 BUSTS (ADP > model)'}</div>`;
     availBusts.slice(0,bustLimit).forEach(b=>{
       h+=renderIntelItem(b, 'BUST');
     });
     if(!paid&&availBusts.length>1){
       h+=`<div class="paywall-cta" onclick="showUpgrade()" style="margin:4px 0;padding:6px;">
-        <div class="paywall-cta-title" style="font-size:11px;">+${availBusts.length-1} BUSTS TO AVOID · UNLOCK</div>
+        <div class="paywall-cta-title" style="font-size:11px;">+${availBusts.length-1} ${avoidRuleActive?'PLAYERS':'BUSTS'} TO AVOID · UNLOCK</div>
       </div>`;
     }
   }

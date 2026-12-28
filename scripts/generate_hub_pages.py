@@ -647,7 +647,7 @@ def build_who_should_i_draft(players: list) -> str:
 
 <div class="callout">
   <h3>This is a roster-neutral comparison</h3>
-  <p>The free comparator weighs position-adjusted value, projection, draft urgency and range risk. It cannot see the roster you are building. <a class="inline" href="/app/?utm_source=who_should_i_draft&utm_medium=organic&utm_campaign=2026_tools">Target Intel in the War Room</a> recalculates after every pick using starter holes, flex paths, scarcity and the chance a player returns.</p>
+  <p>The free comparator weighs position-adjusted value, projection, draft urgency and range risk. It cannot see the roster you are building. <a class="inline" href="/app/?utm_source=who_should_i_draft&utm_medium=organic&utm_campaign=2026_tools">Target Intel in the War Room</a> recalculates after every pick: it follows ADP, fits your open roster spots and skips players the model rates far below their price.</p>
 </div>
 
 <h2>Popular 2026 draft comparisons</h2>
