@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8GM0JH1DM4"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-8GM0JH1DM4');
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0e14">
+<title>Draft Room: Practice or Draft Live | OverADP</title>
+<meta name="description" content="Practice your fantasy football draft for free, or track your live draft and see your next best pick and who costs too much.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="room.css">
+</head>
+<body>
+<div id="setup">
+  <div class="wrap">
+    <a class="logo" href="/">OVER<span>ADP</span></a>
+    <h1 id="setupTitle">Set up your draft</h1>
+    <div id="resume"></div>
+    <h2 id="lt">How many teams?</h2><div class="opts" id="teams" role="group" aria-labelledby="lt"></div>
+    <h2 id="ls">Which pick do you have?</h2><div class="opts" id="slots" role="group" aria-labelledby="ls"></div>
+    <h2 id="lc">Scoring</h2><div class="opts wide" id="scoring" role="group" aria-labelledby="lc"></div>
+    <details id="rosterBox"><summary><span>Roster</span> <span class="soft" id="rosterLine"></span></summary><div id="roster"></div>
+      <p class="soft">Do you start two quarterbacks? Use the <a href="/app/">classic draft board</a>. ADP here comes from one-quarterback leagues.</p></details>
+    <div id="modeBox"><h2 id="lm">What kind of draft?</h2><div class="modes" id="modes" role="group" aria-labelledby="lm"></div></div>
+    <button class="go big" id="start" disabled>Loading players</button>
+    <p class="soft" id="boardDate" role="status"></p>
+    <p class="soft small">Projections are estimates, not guarantees. <a href="/methodology/">How it works</a> · <a href="/privacy/">Privacy</a> · <a href="/data-credits/">Data credits</a></p>
+  </div>
+</div>
+
+<div id="room" hidden>
+  <header id="top">
+    <div class="turn"><div aria-live="polite"><h1 id="who"></h1><p id="when"></p></div><div class="acts"><button id="undo">Undo</button><button id="options">Options</button></div></div>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+  </header>
+  <main>
+    <section id="draft">
+      <div id="mypick"></div>
+      <div id="live">
+        <div class="find"><input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Type a few letters of a name" aria-label="Find a player"><div class="chips" id="chips"></div></div>
+        <div id="list"></div>
+      </div>
+      <div id="done"></div>
+    </section>
+    <section id="team" aria-label="My team"></section>
+    <section id="board" aria-label="All picks"></section>
+  </main>
+  <nav aria-label="Draft views"><button data-tab="draft">Draft</button><button data-tab="team">My team</button><button data-tab="board">All picks</button></nav>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><div id="dlgBody"></div><div class="dlgActs" id="dlgActs"></div></dialog>
+<script src="engine.js"></script>
+<script src="room.js"></script>
+</body>
+</html>
