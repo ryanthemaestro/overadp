@@ -10,6 +10,8 @@ uncertainty ranges, and live opportunity-cost Target Intel.
 - `/` — Landing page (SEO + conversion)
 - `/draft-assistant/` — Paid-search campaign landing page
 - `/app/` — Draft board application
+- `/draft/` — New draft room (preview, not linked yet). Rules and suggestions live in
+  `site/draft/engine.js`; `tests/draft_engine.test.js` checks they match `/app/`
 - `/app/data/` — Pre-computed projections (JSON)
 
 ## Updating Data

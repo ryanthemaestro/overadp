@@ -2788,6 +2788,8 @@ async function loadData(){
       if(allPlayers.length){
         refreshAll();
       }
+      // The new draft room sends live drafts here to unlock.
+      if(new URLSearchParams(window.location.search).get('unlock')==='1'&&!isPaid())showUpgrade();
     });
     // No auth gate on load: visitors can test board reactions and make one preview pick.
   }catch(e){hideLoading();alert('ERROR: '+e.message);}
