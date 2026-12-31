@@ -1,12 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+  // Stripe and password-reset links return with private values in the address.
+  // Take them out before analytics or anything else on the page can read them.
+  (function () {
+    var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+    window.oaReturn = { payment: q.get('payment'), session: q.get('session_id'), recovery: h.get('type') === 'recovery' ? h.get('access_token') : null, linkError: h.get('error_code') };
+    if (oaReturn.payment || h.get('access_token') || oaReturn.linkError) history.replaceState(null, '', location.pathname);
+  })();
+</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8GM0JH1DM4"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-8GM0JH1DM4');
+  // Stripe is a payment processor, not the source that acquired the customer.
+  gtag('config', 'G-8GM0JH1DM4', { ignore_referrer: oaReturn.payment === 'success' });
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,7 +32,7 @@
 <body>
 <div id="setup">
   <div class="wrap">
-    <a class="logo" href="/">OVER<span>ADP</span></a>
+    <div class="head"><a class="logo" href="/">OVER<span>ADP</span></a><div id="acct"></div></div>
     <h1 id="setupTitle">Set up your draft</h1>
     <div id="resume"></div>
     <h2 id="lt">How many teams?</h2><div class="opts" id="teams" role="group" aria-labelledby="lt"></div>
@@ -44,6 +54,7 @@
   </header>
   <main>
     <section id="draft">
+      <p id="notice" class="notice" role="status" hidden></p>
       <div id="mypick"></div>
       <div id="live">
         <div class="find"><input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Type a few letters of a name" aria-label="Find a player"><div class="chips" id="chips"></div></div>
@@ -57,6 +68,13 @@
   <nav aria-label="Draft views"><button data-tab="draft">Draft</button><button data-tab="team">My team</button><button data-tab="board">All picks</button></nav>
 </div>
 
+<dialog id="auth" aria-labelledby="authTitle"><form id="authForm">
+  <h2 id="authTitle"></h2><p id="authText"></p>
+  <label id="emailBox">Email<input id="email" name="email" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+  <label id="passBox">Password<input id="pass" name="password" type="password" minlength="6" required></label>
+  <p id="authError" class="err" role="alert"></p>
+  <div class="dlgActs"><button class="go big" id="authGo" type="submit"></button><button type="button" id="authSwap"></button><button type="button" id="authForgot">Forgot password</button><button type="button" id="authClose">Not now</button></div>
+</form></dialog>
 <dialog id="dlg" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><div id="dlgBody"></div><div class="dlgActs" id="dlgActs"></div></dialog>
 <script src="engine.js"></script>
 <script src="room.js"></script>

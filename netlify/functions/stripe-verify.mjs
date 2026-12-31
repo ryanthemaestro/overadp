@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { activatePaidDraft } from "./_shared/activate-paid-draft.mjs";
+import { isAccountOutage } from "./_shared/account-outage.mjs";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -34,6 +35,7 @@ export default async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
     const { data: { user }, error: userError } = await supabase.auth.getUser(accessToken);
+    if (isAccountOutage(userError)) return json({ error: "Payment verification unavailable" }, 503);
     if (userError || !user) return json({ error: "Log in again to verify payment" }, 401);
 
     const stripe = new Stripe(stripeSecretKey);
@@ -67,6 +69,8 @@ export default async (req) => {
       currency: String(session.currency || "usd").toUpperCase(),
     });
   } catch (error) {
+    // Stripe has no such checkout, so retrying cannot help.
+    if (error?.type === "StripeInvalidRequestError") return json({ error: "Checkout session was not found", verified: false }, 404);
     console.error("Stripe verification error:", error);
     return json({ error: "Unable to verify payment" }, 500);
   }

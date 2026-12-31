@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { isAccountOutage } from "./_shared/account-outage.mjs";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -45,6 +46,7 @@ export default async function draftAccess(request) {
     });
 
     const { data: { user }, error: userError } = await supabase.auth.getUser(accessToken);
+    if (isAccountOutage(userError)) return json({ error: "Draft access unavailable" }, 503);
     if (userError || !user) return json({ error: "Session expired" }, 401);
     const { data: authoritativeUserData } = await supabase.auth.admin.getUserById(user.id);
     const authoritativeUser = authoritativeUserData?.user || user;

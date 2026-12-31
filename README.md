@@ -11,7 +11,8 @@ uncertainty ranges, and live opportunity-cost Target Intel.
 - `/draft-assistant/` — Paid-search campaign landing page
 - `/app/` — Draft board application
 - `/draft/` — New draft room (preview, not linked yet). Rules and suggestions live in
-  `site/draft/engine.js`; `tests/draft_engine.test.js` checks they match `/app/`
+  `site/draft/engine.js`; `tests/draft_engine.test.js` checks they match `/app/`.
+  `scripts/draft_room_e2e.mjs` runs login, payment and saving in Chrome with fake accounts and cards
 - `/app/data/` — Pre-computed projections (JSON)
 
 ## Updating Data

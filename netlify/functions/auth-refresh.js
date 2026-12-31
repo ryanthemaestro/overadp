@@ -22,6 +22,10 @@ exports.handler = async (event) => {
       refresh_token
     });
 
+    // Same rule as _shared/account-outage.mjs: only a 4xx means the login is bad.
+    if (error && !(error.status >= 400 && error.status < 500 && error.status !== 429)) {
+      return { statusCode: 503, body: JSON.stringify({ error: 'Account service unavailable' }) };
+    }
     if (error || !data.session) {
       return { statusCode: 401, body: JSON.stringify({ error: 'Refresh token expired' }) };
     }

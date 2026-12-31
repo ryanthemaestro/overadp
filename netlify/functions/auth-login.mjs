@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { isAccountOutage } from "./_shared/account-outage.mjs";
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -59,6 +60,12 @@ export default async (request) => {
     const supabaseAnon = supabaseClient(environment.url, environment.anonKey);
     const { data, error } = await supabaseAnon.auth.signInWithPassword({ email, password });
 
+    if (isAccountOutage(error)) {
+      return jsonResponse({
+        error: "Authentication is temporarily unavailable. Please try again shortly.",
+        retryable: true,
+      }, 503);
+    }
     if (error || !data?.user || !data?.session) {
       return jsonResponse({ error: error?.message || "Invalid login credentials" }, 401);
     }

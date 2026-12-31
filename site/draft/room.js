@@ -22,53 +22,202 @@
   for (const m of ['practice', 'live']) if (!validDraft(saved[m])) saved[m] = null;
 
   // ---------- account: a paid draft or the owner account has no round limit
-  const account = { state: read('oa_access_token', null) ? 'checking' : 'free', entitlement: null, owner: false };
+  const PENDING = 'overadp_room_checkout'; // a Stripe checkout we have not confirmed yet
+  const back = window.oaReturn || {};
+  if (back.payment === 'success' && back.session) write(PENDING, back.session);
+  const signedIn = () => Boolean(read('oa_access_token', null));
+  // used: the purchase already has picks on it, so a different draft needs a new one.
+  const account = { state: signedIn() ? 'checking' : 'free', entitlement: null, owner: false, used: false };
+  let notice = '', busy = false, unconfirmed = false, settled = Promise.resolve();
+  const done = d => d.picks.length >= E.totalPicks(d.settings);
+
   async function call(name, body) {
-    const res = await fetch(API + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await fetch(API + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(15000) });
     return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
   }
-  async function access(action, extra = {}) {
-    let r = await call('draft-access', { access_token: read('oa_access_token', null), action, ...extra });
-    if (r.status === 401 && read('oa_refresh_token', null)) {
-      const f = await call('auth-refresh', { refresh_token: read('oa_refresh_token', null) }), s = f.ok && f.data.session;
-      if (s && s.access_token) {
-        write('oa_access_token', s.access_token);
-        if (s.refresh_token) write('oa_refresh_token', s.refresh_token);
-        r = await call('draft-access', { access_token: s.access_token, action, ...extra });
-      }
-    }
-    return r;
+  // Sends the login with the request, and renews it once if it has expired.
+  async function authed(name, body) {
+    const send = () => call(name, { access_token: read('oa_access_token', null), ...body });
+    const r = await send();
+    if (r.status !== 401 || !read('oa_refresh_token', null)) return r;
+    const f = await call('auth-refresh', { refresh_token: read('oa_refresh_token', null) }), s = f.ok && f.data.session;
+    if (!s || !s.access_token) return f.status === 401 ? r : { ok: false, status: 503, data: {} };
+    write('oa_access_token', s.access_token);
+    if (s.refresh_token) write('oa_refresh_token', s.refresh_token);
+    return send();
   }
+  const access = (action, extra = {}) => authed('draft-access', { action, ...extra });
+  function setLogin(session, user) {
+    write('oa_access_token', session ? session.access_token : null); write('oa_refresh_token', session ? session.refresh_token : null); write('oa_user', user || null);
+    Object.assign(account, { state: session ? 'checking' : 'free', entitlement: null, owner: false, used: false });
+  }
+
+  // These two return false when they have left a question on screen for the person.
   async function checkAccount() {
-    if (account.state === 'free') return;
-    try {
+    let clear = true;
+    if (!signedIn()) account.state = 'free';
+    else try {
       const r = await access('resume');
       if (r.ok && r.data.authorized) {
-        account.state = 'paid'; account.entitlement = r.data.entitlement_id; account.owner = r.data.role === 'owner';
-        const theirs = E.fromSaved(r.data.state);
-        // Another device may be further along. Never replace a longer draft with a shorter one.
-        if (validDraft(theirs) && theirs.picks.length > (saved.live ? saved.live.picks.length : 0)) {
-          saved.live = theirs; write('overadp_room_live', theirs);
-          if (draft && mode === 'live') openDraft('live', theirs);
-        }
-      } else if (r.ok || r.status === 401) account.state = 'free';
-      else account.state = 'unknown';
+        account.entitlement = r.data.entitlement_id; account.owner = r.data.role === 'owner';
+        clear = matchDrafts(E.fromSaved(r.data.state));
+      } else if (r.status === 401) setLogin(null);
+      else account.state = r.ok && !unconfirmed ? 'free' : 'unknown';
     } catch { account.state = 'unknown'; }
     render();
+    return clear;
+  }
+  // The account holds one draft. Work out what that means for the one on this device.
+  function matchDrafts(theirs) {
+    const here = saved.live && (saved.live.picks.length || (draft && mode === 'live')) ? saved.live : null;
+    let there = validDraft(theirs) && theirs.picks.length ? theirs : null;
+    const same = there && here && here.picks.length > 0 && E.sameDraft(here, there);
+    if (account.owner && here && !same && there && done(there)) there = null; // the owner can always start another
+    const openTheirs = () => { saved.live = there; write('overadp_room_live', there); if (draft && mode === 'live') openDraft('live', there); };
+    account.used = Boolean(there); account.state = 'paid';
+    if (there && here && !same && !done(here) && (done(there) || here.picks.length)) {
+      account.state = 'free';
+      if (done(there)) ask('Your paid draft is finished', `Your last purchase was used on a ${there.settings.teams}-team draft that is complete. Unlocking this one is a new $6.99 purchase, and it clears the finished draft from your account.`, [['Unlock this draft', async () => { if (await endPaid()) checkout(); }, 'go']], 'Not now');
+      else ask('You have another draft open', `${account.owner ? 'Your account' : 'Your purchase covers one draft, and your account'} already has one at pick ${there.picks.length + 1}. This device has a different one at pick ${here.picks.length + 1}. The one you don't choose is removed.`, [
+        [account.owner ? 'Keep this draft' : 'Use my purchase for this draft', () => { account.state = 'paid'; pushLive(); render(); }],
+        ['Open the other draft', () => { account.state = 'paid'; openTheirs(); render(); }]], 'Decide later');
+      return false;
+    }
+    // Another device may be further along. Never replace a longer draft with a shorter one.
+    if (there && (!here || (same ? there.picks.length > here.picks.length : true))) openTheirs();
+    else pushLive();
+    return true;
   }
   // If the account service cannot be reached, never lock someone out mid-draft.
   const unlimited = () => account.state !== 'free';
+  const paidOnce = () => account.state === 'paid' && !account.owner;
   let saveTimer = 0;
   function save() {
     saved[mode] = draft; write('overadp_room_' + mode, draft);
-    if (mode !== 'live' || account.state !== 'paid') return;
+    if (mode === 'live') pushLive();
+  }
+  function pushLive() {
+    // A finished draft from before the purchase is not the one that was paid for.
+    if (account.state !== 'paid' || !saved.live || (done(saved.live) && !account.used)) return;
+    if (saved.live.picks.length) account.used = true;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       try {
-        const r = await access('save', { entitlement_id: account.entitlement, state: E.toSaved(draft.settings, draft.picks) });
+        const r = await access('save', { entitlement_id: account.entitlement, state: E.toSaved(saved.live.settings, saved.live.picks) });
         if (r.status === 409 || (r.ok && !r.data.authorized)) { account.state = 'free'; render(); }
       } catch { /* saved on this device; the next pick retries */ }
     }, 500);
+  }
+  async function endPaid() {
+    clearTimeout(saveTimer);
+    try {
+      const r = await access(account.owner ? 'reset' : 'complete', { entitlement_id: account.entitlement });
+      if (!r.ok) throw new Error();
+      account.used = false;
+      if (!account.owner) { account.state = 'free'; account.entitlement = null; }
+      return true;
+    } catch { ask('Your draft was not cleared', 'We could not reach your account. Your picks are unchanged. Try again in a moment.', [], 'OK'); return false; }
+  }
+
+  // ---------- paying: Stripe sends people back here, and the same draft carries on
+  async function unlock() {
+    if (busy) return;
+    ga('live_gate_continue', {});
+    if (!signedIn()) return openAuth('register', true);
+    busy = true; render();
+    const clear = await checkAccount(); // it may already be paid for on another device
+    busy = false;
+    if (account.state === 'paid') notice = 'This draft is unlocked.';
+    if (account.state === 'unknown') notice = 'We cannot reach your account right now, so your suggestions stay on.';
+    render();
+    if (clear && account.state === 'free') signedIn() ? checkout() : openAuth('login', true, 'Your login expired. Your picks are safe on this device.');
+  }
+  async function checkout() {
+    busy = true; render();
+    try {
+      const r = await authed('stripe-checkout', { return_to: 'draft', attribution: read('oa_attribution', {}) }), value = Number(r.data.value);
+      if (r.ok && r.data.url && value > 0) {
+        const currency = r.data.currency || 'USD';
+        ga('begin_checkout', { plan_type: 'draft', value, currency, items: [{ item_id: r.data.item_id, item_name: r.data.item_name, price: value, quantity: 1 }] });
+        ga('checkout_started', { plan_type: 'draft' });
+        location.href = r.data.url;
+        return; // stay busy until the page changes
+      }
+      busy = false;
+      if (r.status === 401) { setLogin(null); render(); return openAuth('login', true, 'Your login expired. Your picks are safe on this device.'); }
+      if (r.status === 409) return void checkAccount();
+      throw new Error(r.data.error || 'no checkout');
+    } catch (e) {
+      busy = false; render(); ga('checkout_error', { plan_type: 'draft', error_message: String(e && e.message).slice(0, 120) });
+      ask('Checkout did not open', 'You have not been charged. Your picks are safe.', [['Try again', checkout, 'go']], 'Not now');
+    }
+  }
+  async function finishCheckout() {
+    const id = read(PENDING, null);
+    unconfirmed = false;
+    if (!id) return;
+    if (!signedIn()) return openAuth('login', false, 'Log in with the email you used at checkout and your draft unlocks.');
+    notice = 'Confirming your payment.'; render();
+    let r = { ok: false, status: 0, data: {} };
+    try { r = await authed('stripe-verify', { session_id: id }); } catch { /* handled below */ }
+    notice = '';
+    if (r.ok && r.data.verified) {
+      write(PENDING, null);
+      const value = Number(r.data.value), currency = r.data.currency || 'USD', transaction_id = r.data.transaction_id || id;
+      ga('purchase_complete', { verification_method: 'stripe', plan_type: 'draft', value, currency, transaction_id });
+      ga('purchase', { transaction_id, value, currency, items: [{ item_id: 'overadp_draft', item_name: 'OverADP Single Draft', price: value, quantity: 1 }] });
+      if (r.data.access_granted) notice = 'Payment received. This draft is unlocked.';
+      return;
+    }
+    ga('purchase_verification_failed', { reason: `status_${r.status}` });
+    if (r.status === 401) { setLogin(null); openAuth('login', false, 'Log in with the email you used at checkout and your draft unlocks.'); }
+    else if (r.status === 403) ask('That payment is on a different login', 'Log in with the email you used at checkout.', [['Switch login', () => { setLogin(null); render(); openAuth('login', false); }, 'go']], 'Not now');
+    else if (r.status === 404 || r.status === 409) { write(PENDING, null); ask('Stripe has not confirmed a payment', 'You can unlock this draft again. If you did pay, write to overadp@gmail.com and we will fix it.', [], 'OK'); }
+    else { unconfirmed = true; ask('Still confirming your payment', 'Your draft stays unlocked in the meantime.', [['Check again', settle, 'go']], 'Back to my draft'); }
+  }
+  // Confirm any payment first, then load what the account has.
+  const settle = () => settled = finishCheckout().then(checkAccount);
+
+  // ---------- login
+  const AUTH = {
+    register: { title: 'Create your login', go: 'Create login', swap: 'I already have a login', to: 'login', pass: 'new-password' },
+    login: { title: 'Log in', go: 'Log in', swap: 'Create a login', to: 'register', pass: 'current-password' },
+    forgot: { title: 'Reset your password', go: 'Email me a link', swap: 'Back to log in', to: 'login' },
+    reset: { title: 'Choose a new password', go: 'Save and log in', pass: 'new-password' },
+  };
+  let authMode = 'login', toCheckout = false;
+  function setAuth(m, text) {
+    const a = AUTH[m]; authMode = m;
+    $('authTitle').textContent = a.title; $('authError').textContent = '';
+    $('authText').textContent = text || (m === 'register' && toCheckout ? 'Your purchase is saved to this login. Next is secure checkout with Stripe, then you come back to this pick.' : m === 'forgot' ? 'Open the link on this device to come back to your draft.' : '');
+    $('authGo').textContent = m === 'register' && toCheckout ? 'Continue to checkout' : a.go; $('authGo').disabled = false;
+    $('emailBox').hidden = $('email').disabled = m === 'reset'; $('passBox').hidden = $('pass').disabled = !a.pass; $('pass').autocomplete = a.pass || 'off'; $('pass').placeholder = a.pass === 'new-password' ? 'At least 6 characters' : '';
+    $('authSwap').hidden = !a.swap; $('authSwap').textContent = a.swap || ''; $('authForgot').hidden = m !== 'login';
+  }
+  function openAuth(m, forCheckout, text) { toCheckout = forCheckout; setAuth(m, text); if (!$('auth').open) $('auth').showModal(); }
+  async function submitAuth() {
+    let email = $('email').value.trim();
+    const password = $('pass').value, m = authMode, fail = text => { setAuth(authMode, $('authText').textContent); $('authError').textContent = text; };
+    $('authGo').disabled = true; $('authGo').textContent = 'One moment'; $('authError').textContent = '';
+    try {
+      if (m === 'forgot') {
+        const r = await call('auth-reset', { email });
+        if (r.ok) return setAuth('login', `If ${email} has a login, a reset link is on its way. Open it on this device to come back to your draft.`);
+        return fail(r.status === 429 ? 'Wait a minute before asking for another link.' : 'We could not send that email. If you have not paid yet, create a login with a different email and keep your picks. Otherwise write to overadp@gmail.com.');
+      }
+      if (m === 'reset') {
+        const r = await call('auth-reset', { access_token: back.recovery, password });
+        if (r.data.code === 'link_expired') return setAuth('forgot', 'That link has expired. Ask for a new one.');
+        if (!r.ok) return fail(r.data.error || 'Your password was not changed. Try again in a moment.');
+        email = r.data.email;
+      }
+      const r = await call(m === 'register' ? 'auth-register' : 'auth-login', { email, password });
+      if (r.data.code === 'account_exists' || r.data.code === 'account_created') { setAuth('login'); return fail(r.data.code === 'account_exists' ? 'That email already has a login. Enter its password.' : 'Your login was created. Log in to continue.'); }
+      if (!r.ok || !r.data.session) return fail(r.data.error || 'We could not log you in. Try again in a moment.');
+      setLogin(r.data.session, r.data.user); ga(m === 'register' ? 'sign_up' : 'login', { method: 'email' });
+    } catch { return fail('We could not reach your account. Check your connection and try again.'); }
+    $('pass').value = ''; $('auth').close(); render();
+    if (await settle() && toCheckout && account.state === 'free') checkout();
   }
 
   // ---------- board data
@@ -121,7 +270,7 @@
     afterPick();
   }
   function afterPick() {
-    $('q').value = ''; filter = 'All'; save(); render(); $('draft').scrollTop = 0;
+    $('q').value = ''; filter = 'All'; notice = ''; save(); render(); $('draft').scrollTop = 0;
     if (!over() && !mine() && matchMedia('(pointer:fine)').matches) $('q').focus(); else $('q').blur();
   }
   function undo() {
@@ -149,7 +298,7 @@
   function drawMyPick() {
     if (locked()) {
       if (!gateSeen) { gateSeen = true; ga('live_gate_shown', { round: FREE_ROUNDS + 1 }); }
-      return `<div class="gate"><h2>Keep your suggestions going</h2><p>Your first ${FREE_ROUNDS} rounds were free. Unlock the rest of this draft, including avoid warnings, for $6.99, one time. Your picks come with you.</p><button class="go big" id="unlock">Unlock this draft</button></div><h3>Or record your own pick</h3>`;
+      return `<div class="gate"><h2>Keep your suggestions going</h2><p>Your first ${FREE_ROUNDS} rounds were free. Unlock the rest of this draft, including avoid warnings, for $6.99, one time. You come straight back to this pick.</p><button class="go big" id="unlock" ${busy ? 'disabled' : ''}>${busy ? 'Opening checkout' : 'Unlock this draft'}</button><p class="soft small">One purchase covers one draft. <a href="/terms/" target="_blank">Terms</a> · <a href="/privacy/" target="_blank">Privacy</a> · <a href="/refunds/" target="_blank">Refunds</a></p></div><h3>Or record your own pick</h3>`;
     }
     const s = draft.settings, r = E.recommend(s, players, draft.picks), p = r.list[0];
     if (!p) return '';
@@ -158,10 +307,8 @@
       (r.list.length > 1 ? `<h3>Or take</h3>${r.list.slice(1).map(x => row(x, E.reasons(s, players, draft.picks, x, r.needs)[1])).join('')}` : '') +
       (r.skipped.length ? `<div class="skip"><h3>Skipped at this price</h3>${r.skipped.map(x => `<p><b>${esc(x.name)}</b>, ${x.pos}, ADP ${x.adp.toFixed(1)}<br><span class="soft">${esc(x.avoid)}</span></p>`).join('')}</div>` : '') + '<h3>Someone else</h3>';
   }
-  function drawTeam() {
-    const s = draft.settings;
-    $('team').innerHTML = '<h2 class="sec">My team</h2>' + E.lineup(s, E.rosterOf(s, players, draft.picks, s.slot)).map(({ label, player: p }) => `<div class="slot"><span>${label}</span>${p ? `${label === p.pos ? '' : tag(p)}<div><b>${esc(p.name)}</b></div><span class="soft">${p.bye ? 'bye ' + p.bye : ''}</span>` : '<div class="soft">Open</div>'}</div>`).join('');
-  }
+  const teamRows = s => E.lineup(s, E.rosterOf(s, players, draft.picks, s.slot)).map(({ label, player: p }) => `<div class="slot"><span>${label}</span>${p ? `${label === p.pos ? '' : tag(p)}<div><b>${esc(p.name)}</b></div><span class="soft">${p.bye ? 'bye ' + p.bye : ''}</span>` : '<div class="soft">Open</div>'}</div>`).join('');
+  function drawTeam() { $('team').innerHTML = '<h2 class="sec">My team</h2>' + teamRows(draft.settings); }
   function drawBoard() {
     const s = draft.settings, teams = Array.from({ length: s.teams }, (_, i) => i + 1), live = mode === 'live';
     $('board').innerHTML = `<h2 class="sec">All picks</h2>${live && now() ? '<p class="soft">Tap a pick to correct it.</p>' : ''}<div class="scroll"><table><tr><th scope="col">Round</th>${teams.map(t => `<th scope="col" class="${t === s.slot ? 'me' : ''}">${teamName(t)}</th>`).join('')}</tr>` +
@@ -170,13 +317,23 @@
         return `<td class="${t === s.slot ? 'me' : ''}"${p ? ` style="--c:var(--${p.pos})"` : ''}>${text && live ? `<button data-edit="${n}" aria-label="Correct pick ${n + 1}, ${text}">${text}</button>` : text}</td>`;
       }).join('')}</tr>`).join('') + '</table></div>';
   }
+  const canShare = Boolean(navigator.share) && matchMedia('(pointer:coarse)').matches;
+  async function shareTeam() {
+    const text = E.teamText(draft.settings, players, draft.picks, mode === 'practice' ? 'My practice draft' : 'My fantasy team');
+    ga('team_shared', { mode, method: canShare ? 'share' : 'copy' });
+    if (canShare) return navigator.share({ text }).catch(() => { /* closed without sharing */ });
+    try { await navigator.clipboard.writeText(text); $('share').textContent = 'Copied'; } catch { ask('Your team was not copied', 'Your browser blocked it. You can select it under My team instead.', [], 'OK'); }
+  }
   function drawDone() {
     const s = draft.settings, x = E.summary(s, players, draft.picks);
+    const shareButton = `<button id="share">${canShare ? 'Share' : 'Copy'} my team</button>`;
     return `<h2 class="end">${mode === 'practice' ? 'Practice draft done' : 'Your team is set'}</h2><div class="nums"><div><b>${x.points.toLocaleString()}</b>projected points from starters</div>${x.value ? `<div><b>+${Math.round(x.value.gain)}</b>picks later than ADP for ${esc(x.value.player.name)}</div>` : ''}${x.bye ? `<div><b>Week ${x.bye.week}</b>${plural(x.bye.count, 'starter')} off, your hardest bye</div>` : ''}</div>` +
-      (mode === 'practice' ? '<div class="ends"><button class="go big" id="again">Practice again</button><button id="goLive">Set up my live draft</button><button data-tab="board">See all picks</button></div>'
-        : '<h3>What to do next</h3><p>Playing on Yahoo? Connect your league for weekly lineup and waiver help.</p><div class="ends"><a class="btn go big" href="/yahoo/">Open Team Hub</a><button data-tab="board">See all picks</button></div>');
+      (mode === 'practice' ? '<div class="ends"><button class="go big" id="again">Practice again</button><button id="goLive">Set up my live draft</button>' + shareButton + '<button data-tab="board">See all picks</button></div>'
+        : '<h3>What to do next</h3><p>Playing on Yahoo? Connect your league for weekly lineup and waiver help.</p><div class="ends"><a class="btn go big" href="/yahoo/">Open Team Hub</a>' + shareButton + '<button data-tab="board">See all picks</button></div>') +
+      `<div class="recap"><h3>My team</h3>${teamRows(s)}</div>`;
   }
   function drawRoom() {
+    $('notice').textContent = notice; $('notice').hidden = !notice;
     const s = draft.settings, n = now(), end = over(), my = mine() && editing < 0, next = E.nextMine(s, n), last = n ? draft.picks[n - 1] : null;
     $('room').classList.toggle('mine', my);
     if (editing >= 0) { $('who').textContent = `Correct pick ${editing + 1}`; $('when').textContent = `${teamName(E.teamAt(s, editing))}, round ${Math.floor(editing / s.teams) + 1}. Choose who was really taken.`; }
@@ -198,6 +355,7 @@
   }
   const choice = (key, value, on, label) => `<button data-${key}="${value}" class="${on ? 'on' : ''}" aria-pressed="${on}">${label}</button>`;
   function drawSetup() {
+    $('acct').innerHTML = signedIn() ? `<span class="soft">${esc((read('oa_user', null) || {}).email || 'Logged in')}</span><button id="logout">Log out</button>` : '<button id="login">Log in</button>';
     $('setupTitle').textContent = changingSetup ? 'Change your setup' : 'Set up your draft';
     $('teams').innerHTML = [8, 10, 12, 14].map(t => choice('teams', t, t === form.teams, t)).join('');
     $('slots').innerHTML = Array.from({ length: form.teams }, (_, i) => choice('slot', i + 1, i + 1 === form.slot, i + 1)).join('');
@@ -207,9 +365,9 @@
     $('roster').innerHTML = Object.keys(LIMITS).map(k => `<div class="step"><span>${LABEL[k] || k}</span><button data-step="${k}" data-by="-1" aria-label="Fewer ${LABEL[k] || k}" ${S[k] <= LIMITS[k][0] ? 'disabled' : ''}>−</button><b aria-live="polite">${S[k]}</b><button data-step="${k}" data-by="1" aria-label="More ${LABEL[k] || k}" ${S[k] >= LIMITS[k][1] ? 'disabled' : ''}>+</button></div>`).join('');
     $('modeBox').hidden = changingSetup;
     $('modes').innerHTML = choice('mode', 'practice', mode === 'practice', '<b>Practice</b><span>Free. The computer drafts for the other teams.</span>') +
-      choice('mode', 'live', mode === 'live', `<b>Live draft</b><span>You tap each player as he's taken in your league. ${account.state === 'paid' ? 'Your account has full access.' : `The first ${FREE_ROUNDS} rounds are free, then $6.99.`}</span>`);
-    const open = changingSetup ? [] : ['live', 'practice'].filter(m => saved[m] && saved[m].picks.length && saved[m].picks.length < E.totalPicks(saved[m].settings));
-    $('resume').innerHTML = raw ? open.map(m => `<div class="card"><p>You have a ${m} draft open at pick ${saved[m].picks.length + 1}.</p><button class="go" data-resume="${m}">Resume ${m} draft</button></div>`).join('') : '';
+      choice('mode', 'live', mode === 'live', `<b>Live draft</b><span>You tap each player as he's taken in your league. ${paidOnce() && account.used ? 'You already have a paid draft. Starting another is a new $6.99 purchase.' : account.state === 'paid' ? 'Your account has full access.' : `The first ${FREE_ROUNDS} rounds are free, then $6.99.`}</span>`);
+    const open = changingSetup ? [] : ['live', 'practice'].filter(m => saved[m] && saved[m].picks.length && (m === 'live' || !done(saved[m])));
+    $('resume').innerHTML = raw ? open.map(m => done(saved[m]) ? '<div class="card"><p>Your live draft is finished.</p><button data-resume="live">See my team</button></div>' : `<div class="card"><p>You have a ${m} draft open at pick ${saved[m].picks.length + 1}.</p><button class="go" data-resume="${m}">Resume ${m} draft</button></div>`).join('') : '';
     if (raw) $('start').textContent = changingSetup ? 'Save and go back' : mode === 'practice' ? 'Start practice' : 'Start live draft';
   }
   function render() {
@@ -226,18 +384,11 @@
   }
   function leave() { draft = null; changingSetup = false; render(); $('setup').scrollTop = 0; }
   async function clearDraft() {
-    if (mode === 'live' && account.state === 'paid') {
-      clearTimeout(saveTimer);
-      try {
-        const r = await access(account.owner ? 'reset' : 'complete', { entitlement_id: account.entitlement });
-        if (!r.ok) throw new Error();
-        if (!account.owner) { account.state = 'free'; account.entitlement = null; }
-      } catch { return ask('Your draft was not cleared', 'We could not reach your account. Your picks are unchanged. Try again in a moment.', [], 'OK'); }
-    }
+    if (mode === 'live' && account.state === 'paid' && account.used && !await endPaid()) return;
     saved[mode] = null; write('overadp_room_' + mode, null); leave();
   }
   function startOver() {
-    const paid = mode === 'live' && account.state === 'paid' && !account.owner;
+    const paid = mode === 'live' && paidOnce() && account.used;
     ask(paid ? 'End this paid draft?' : 'Clear this draft?', paid ? 'This ends the draft you paid for. A new live draft would need a new purchase. To fix a wrong pick, use Undo or tap it in All picks.' : 'This removes every pick you have entered.', [[paid ? 'End my paid draft' : 'Clear all picks', clearDraft, 'stop']], 'Keep my draft');
   }
   function options() {
@@ -245,13 +396,6 @@
     ask('Options', `${mode === 'practice' ? 'Practice' : 'Live'} draft, ${s.teams} teams, pick ${s.slot}, ${SCORING[s.scoring]}. Picks are saved on this device.`, [
       ['Change setup, keep picks', () => { form = structuredClone(s); changingSetup = true; render(); }], ['Leave and finish later', leave], ['Clear this draft', startOver, 'stop']], 'Back to draft');
   }
-  // Payment still happens on the classic board. Hand it this draft so nothing is lost.
-  function unlock() {
-    const x = E.toSaved(draft.settings, draft.picks);
-    write('warroom_draftDataVersion', '2026-player-coverage-v1'); write('warroom_myTeam', x.my_team_ids); write('warroom_opponentPicks', x.opponent_ids); write('warroom_settings', x.settings);
-    ga('live_gate_continue', {}); location.href = '/app/?unlock=1';
-  }
-
   // ---------- events
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.closest('dialog')) return;
@@ -269,12 +413,19 @@
     else if (b.id === 'undo') editing >= 0 ? (editing = -1, tab = 'board', render()) : undo();
     else if (b.id === 'options') options();
     else if (b.id === 'unlock') unlock();
+    else if (b.id === 'share') shareTeam();
+    else if (b.id === 'login') openAuth('login', false);
+    else if (b.id === 'logout') { setLogin(null); render(); }
     else if (b.id === 'again') openDraft('practice', { settings: draft.settings, picks: [] });
     else if (b.id === 'goLive') { form = structuredClone(draft.settings); mode = 'live'; leave(); }
     else if (b.id === 'start') start();
   });
-  function start() {
+  async function start() {
     if (!raw) return loadBoard();
+    if (mode === 'live' && !changingSetup && account.state === 'checking') {
+      $('start').disabled = true; $('start').textContent = 'Checking your account'; await settled; $('start').disabled = false;
+      if (draft || document.querySelector('dialog[open]')) return;
+    }
     if (!E.rounds(form)) return ask('Add a roster spot', 'Your roster needs at least one spot.', [], 'OK');
     const settings = structuredClone(form);
     if (changingSetup) {
@@ -283,6 +434,7 @@
     }
     const go = () => { write('overadp_room_setup', settings); ga('draft_started', { mode, teams: settings.teams, scoring: settings.scoring }); openDraft(mode, { settings, picks: [] }); };
     const old = saved[mode];
+    if (mode === 'live' && paidOnce() && account.used) return ask('End your paid draft?', 'One purchase covers one draft. Starting another ends the one you paid for. Your new draft has 3 free rounds, then it is $6.99.', [['End it and start a new draft', async () => { if (await endPaid()) go(); }, 'stop']], 'Keep my paid draft');
     if (mode === 'live' && old && old.picks.length && old.picks.length < E.totalPicks(old.settings)) return ask('Replace your open live draft?', `It has ${old.picks.length} picks entered. Starting a new one removes them.`, [['Start a new draft', go, 'stop']], 'Go back');
     go();
   }
@@ -290,5 +442,17 @@
   $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && $('q').value.trim()) { e.preventDefault(); const b = $('list').querySelector('.row'); if (b) take(b.dataset.p); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && draft) write('overadp_room_' + mode, draft); });
 
-  render(); loadBoard(); checkAccount();
+  $('authForm').addEventListener('submit', e => { e.preventDefault(); if (!$('authGo').disabled) submitAuth(); });
+  $('authSwap').addEventListener('click', () => setAuth(AUTH[authMode].to));
+  $('authForgot').addEventListener('click', () => setAuth('forgot'));
+  $('authClose').addEventListener('click', () => { toCheckout = false; $('auth').close(); });
+  $('auth').addEventListener('cancel', () => { toCheckout = false; });
+  // Coming back from Stripe with the Back button restores this page as it was left.
+  addEventListener('pageshow', e => { if (e.persisted) { busy = false; render(); } });
+
+  render();
+  const board = loadBoard();
+  settle();
+  if (back.payment) board.then(() => { if (raw && saved.live && !draft) openDraft('live', saved.live); });
+  if (back.recovery) openAuth('reset', false); else if (back.linkError) openAuth('forgot', false, 'That link has expired. Ask for a new one.');
 })();

@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { isAccountOutage } from "./_shared/account-outage.mjs";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -15,7 +16,7 @@ export default async function stripeCheckout(request) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const { access_token: accessToken, attribution = {} } = await request.json();
+    const { access_token: accessToken, attribution = {}, return_to: returnTo } = await request.json();
     if (!accessToken) return json({ error: "Log in again before checkout" }, 401);
 
     const stripeKey = Netlify.env.get("STRIPE_SECRET_KEY");
@@ -32,6 +33,7 @@ export default async function stripeCheckout(request) {
       auth: { autoRefreshToken: false, persistSession: false },
     });
     const { data: { user }, error: userError } = await supabase.auth.getUser(accessToken);
+    if (isAccountOutage(userError)) return json({ error: "Checkout is temporarily unavailable" }, 503);
     if (userError || !user?.id || !user.email) return json({ error: "Log in again before checkout" }, 401);
 
     const { data: profile } = await supabase
@@ -54,6 +56,8 @@ export default async function stripeCheckout(request) {
       if (attribution[key]) metadata[key] = String(attribution[key]).slice(0, 120);
     }
 
+    // Never build this from what the browser sends: it is where Stripe redirects people.
+    const returnPath = returnTo === "draft" ? "/draft/" : "/app/";
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       mode: "payment",
@@ -61,8 +65,8 @@ export default async function stripeCheckout(request) {
       client_reference_id: user.id,
       line_items: [{ price: priceId, quantity: 1 }],
       metadata,
-      success_url: `${siteUrl}/app/?payment=success&plan=draft&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${siteUrl}/app/?payment=cancel`,
+      success_url: `${siteUrl}${returnPath}?payment=success&plan=draft&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl}${returnPath}?payment=cancel`,
     });
 
     const productName = typeof price.product === "object" && price.product?.name

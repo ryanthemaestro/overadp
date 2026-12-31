@@ -178,6 +178,20 @@
     return { roster, points: Math.round(starters.reduce((t, p) => t + p.points, 0)), bye: worst ? { week: Number(worst[0]), count: worst[1] } : null, value: values[0] && values[0].gain >= 1 ? values[0] : null };
   }
 
+  function teamText(s, players, picks, title) {
+    const line = x => `${x.label === 'Bench' ? x.player.pos : x.label}: ${x.player.name}, ${x.player.team}`;
+    const spots = lineup(s, rosterOf(s, picks, index(players), s.slot)).filter(x => x.player), bench = spots.filter(x => x.label === 'Bench');
+    return [`${title} (${s.teams} teams, pick ${s.slot})`, ...spots.filter(x => x.label !== 'Bench').map(line), ...(bench.length ? ['', 'Bench', ...bench.map(line)] : []), '', 'Drafted with overadp.com'].join('\n');
+  }
+
+  // One draft open on two devices shares nearly every pick; a corrected pick or two
+  // can differ. Two real drafts do not.
+  function sameDraft(a, b) {
+    const n = Math.min(a.picks.length, b.picks.length);
+    if (a.settings.teams !== b.settings.teams || a.settings.slot !== b.settings.slot) return false;
+    return a.picks.slice(0, n).filter((id, i) => id === b.picks[i]).length >= n * 0.8;
+  }
+
   // The account service and the classic board store two ID lists, not an order.
   function toSaved(s, picks) {
     const mine = [], others = [], skipped = [];
@@ -204,5 +218,5 @@
   }
 
   const index = players => players.byId || Object.defineProperty(players, 'byId', { value: Object.fromEntries(players.map(p => [p.id, p])) }).byId;
-  return { POSITIONS, SKIPPED, DEFAULT_SLOTS, avoidReason, gamesMissed, preparePlayers, rounds, totalPicks, teamAt, isMine, nextMine, picksLeft, rosterOf: (s, players, picks, team) => rosterOf(s, picks, index(players), team), needs, recommend, reasons, makeOpponents, opponentPick, lineup, summary, toSaved, fromSaved, index };
+  return { POSITIONS, SKIPPED, DEFAULT_SLOTS, avoidReason, gamesMissed, preparePlayers, rounds, totalPicks, teamAt, isMine, nextMine, picksLeft, rosterOf: (s, players, picks, team) => rosterOf(s, picks, index(players), team), needs, recommend, reasons, makeOpponents, opponentPick, lineup, summary, teamText, sameDraft, toSaved, fromSaved, index };
 });
