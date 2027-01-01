@@ -171,6 +171,15 @@ const steps = {
     const u = addUser('r@example.invalid'), old = await open({ url: `${URL_}#access_token=${token(u, 'recovery', Date.now() - 9e6)}&type=recovery` }); await fillAuth(old, null, 'brand-new-one'); await old.waitForSelector('#authText:has-text("expired")'); assert.equal(db.users[u.id].password, 'password1');
     const p = await open({ url: URL_ + '#error=access_denied&error_code=otp_expired' }); assert.match(await text(p, '#authText'), /expired/); db.emailWorks = false; await p.fill('#email', u.email); await p.click('#authGo'); await p.waitForSelector('#authError:has-text("overadp@gmail.com")'); await shot(p, 'email-failed');
   },
+  async 'classic board: logging in from Unlock only goes to checkout if it is not paid for'() {
+    for (const paid of [true, false]) {
+      reset(); const u = paid ? await paidUser('s@example.invalid', draftOf(3)) : addUser('s@example.invalid'), ctx = await browser.newContext({ viewport: DESK }), p = await ctx.newPage(), alerts = [];
+      await ctx.route(/googletagmanager|fonts\.g/, r => r.abort()); p.on('dialog', d => { alerts.push(d.message()); d.accept(); }); await p.goto(env.SITE_URL + '/app/'); await p.waitForFunction(() => typeof allPlayers !== 'undefined' && allPlayers.length > 800);
+      await p.click('#upgradeBtn'); await p.click('.upgrade-primary'); await p.click('#authSwitch a'); await p.fill('#authEmail', u.email); await p.fill('#authPassword', 'password1'); await p.click('#authSubmitBtn');
+      if (paid) { await p.waitForFunction(() => isPaid()); await p.waitForTimeout(1500); assert.ok(!await p.isVisible('#upgradeOverlay')); } else await p.waitForURL(/fake-stripe/);
+      assert.deepEqual(alerts, []); await ctx.close();
+    }
+  },
   async 'every size: nothing overflows, buttons are big enough'() {
     for (const size of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 768, height: 1024 }, DESK]) {
       const p = await open({ size, store: { ...login(addUser(`a.very.long.address.${size.width}@example.invalid`)), overadp_room_live: draftOf(42) } });

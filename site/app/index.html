@@ -2257,7 +2257,7 @@ async function authSubmit(){
       const plan = pendingPlan;
       pendingPlan = null;
       document.getElementById('upgradeOverlay').classList.add('hidden');
-      setTimeout(()=>startCheckout(plan), 200);
+      if(!isPaid())setTimeout(()=>startCheckout(plan), 200);
     }
   }catch(e){
     errEl.textContent='Network error. Please try again.';errEl.style.display='block';
